@@ -1,7 +1,84 @@
 # Hallazgos SAST / SCA / DAST — frontend
 
-Corrida local del **2026-11-23, ~22:45 (America/Montevideo)**. DAST repetido a las 23:07. Correcciones de la misma noche, más abajo. No entra al CI.
+Última corrida local: **2026-11-30, ~20:58 (America/Montevideo)**, sobre `72e3133` (master). No entra al CI.
+La corrida del 2026-11-23 queda abajo como histórico.
 Backend (PMD + OSV + Trivy del `pom`): `Bolsa-de-Trabajo-backend/scripts/seguridad/HALLAZGOS.md`.
+
+## Corrida del 2026-11-30
+
+| Escaneo | Herramienta | Alcance | Resultado | Antes (23/11) |
+| --- | --- | --- | --- | --- |
+| SAST | ESLint 9.39.5 + `eslint-plugin-security`, Node v22.23.2 | `src/**` — **196 archivos** | **0 errors, 33 warnings** | 189 archivos, 32 warnings |
+| SCA | `npm audit --json` (npm 10.9.8, incluye dev) | `package-lock.json` | **15 avisos: 0 critical, 0 high, 14 moderate, 1 low** | 25 en la corrida; 15 después de las correcciones |
+| SCA | Trivy 0.76.2 `fs` vuln + secret (base bajada en la corrida) | `package-lock.json`, sin dev | **6: 0 critical, 0 high, 1 medium, 5 low. 0 secretos** | 27 (4 high) |
+| DAST | ZAP baseline (`ghcr.io/zaproxy/zaproxy:stable`, Docker 29.8.2) | `https://ccisj.cloud-ip.cc`, sin login. Repetido a las **21:52** con el servidor prendido | **0 FAIL, 7 WARN, 61 PASS.** 9 tipos de alerta, ninguno High | 0 FAIL, 10 WARN, 58 PASS; 13 tipos, 1 High |
+
+`sca.ps1` se cortaba antes de terminar: Trivy escribe sus mensajes `INFO` en stderr y, con `$ErrorActionPreference = "Stop"`, PowerShell los tomaba como error. Se envolvieron las dos llamadas a Trivy en `Invoke-AllowAuditExit`. El resto del script no cambió.
+
+### SAST — ESLint
+
+| Regla | Cant. | Dónde | Veredicto |
+| --- | --- | --- | --- |
+| `detect-object-injection` | 16 | `useTheme.ts:22`, `camposFicticios.ts:20`, `RegistrationView.vue:130`, `PostulantePerfilesView.vue:236/240/244`, `SocioDirectorioView.vue:61`, `SocioMisOfertasView.vue:113`, `SocioOfertaPostulacionesView.vue:45` y 7 en `*.spec.ts` | **Falso positivo.** Todos indexan mapas fijos (`{ ACTIVA: 'Activa', ... }[status]`, etiquetas de morosidad, transiciones de estado) o mocks de test. |
+| `detect-possible-timing-attacks` | 14 | `stores/postulanteNotifications.ts` (8), `stores/socioNotifications.ts` (6) | **Falso positivo.** Igual que el 23/11. |
+| `detect-unsafe-regex` | 3 | `utils/moneyAmount.ts:2`, `AdminDashboardView.vue:319`, `AdminSettingsView.vue:38` | **Aceptado.** Mismas expresiones de montos; en el dashboard cambió solo el número de línea (antes 332). |
+
+El aviso nuevo es uno más de `detect-object-injection` sobre un mapa fijo. El árbol pasó de 189 a 196 archivos. Sigue sin haber `eval`, `innerHTML` ni `v-html`.
+
+### SCA — npm audit
+
+Mismos 15 avisos que quedaron después de las correcciones del 23/11. Ninguno critical ni high.
+
+| Paquete | Sev. | ¿Directo? | Arreglo que ofrece npm | Lectura |
+| --- | --- | --- | --- | --- |
+| `typescript-eslint` y `@typescript-eslint/*` (5) | moderate | El meta-paquete sí | Sin salto de major | Linter. No va al bundle. |
+| `glob`, `editorconfig`, `js-beautify` | moderate | No | Sin salto de major | Toolchain. |
+| `vue-tsc`, `@vue/language-core`, `minimatch` | moderate | `vue-tsc` sí | `vue-tsc` 3.3.14 (**major**) | Chequeo de tipos. No va al bundle. |
+| `exceljs`, `uuid` | moderate | `exceljs` sí | `exceljs` 3.4.0 (**major hacia atrás**) | Va al bundle (export Excel). El `uuid@8.3.2` de exceljs tiene CVE-2026-41907; la app no genera UUID v3/v5 con buffer propio. Aceptado. |
+| `dompurify` | low | No (vía jspdf) | Sin salto de major | Va al bundle por jsPDF. |
+
+A diferencia de lo anotado el 23/11, npm marca **arreglo sin cambio de major** para `typescript-eslint`, `glob`, `editorconfig`, `js-beautify` y `dompurify` (`npm audit fix` sin `--force`). No se aplicó.
+
+### SCA — Trivy
+
+| Paquete | Sev. | ID | Arreglado en | Lectura |
+| --- | --- | --- | --- | --- |
+| `uuid@8.3.2` | MEDIUM | CVE-2026-41907 | 11.1.1 | Vía exceljs. Igual que npm audit. |
+| `dompurify@3.4.15` | LOW (5) | GHSA-6688-9rhm-gjv2, GHSA-c6gr-qvv4-5v3f, GHSA-cg2g-xh64-v4q7, GHSA-mrv2-3pqr-j5jr, GHSA-p98j-92pf-mc4p | 3.4.16 / 3.4.17 | Modos `IN_PLACE`, hooks y `SAFE_FOR_TEMPLATES`. jsPDF lo usa solo en `html()`; la app arma los PDF con texto. |
+
+Ya no aparecen `vite`, `@vue/server-renderer`, `source-map-js` ni `esbuild`: salieron con Vue 3.5.46 y Vite 6.4.6.
+
+### DAST — ZAP
+
+El primer intento (~21:00) no abrió el puerto 443 (timeout; servidor apagado). Se repitió a las **21:52** (2026-12-01 00:52 UTC) con el servidor prendido. Reportes nuevos: `out/dast-zap.json`, `.md`, `.html`, `.log`.
+
+El spider vio 5 URLs: `/`, `robots.txt`, `sitemap.xml`, `index-DDTpIheI.js` e `index-CeCaVASV.css`. Igual que antes, no entra a `/admin`, `/socio` ni a la API con sesión.
+
+| Alerta | Riesgo ZAP | Qué vio | Veredicto |
+| --- | --- | --- | --- |
+| CSP: style-src unsafe-inline | Medium | `style-src 'self' 'unsafe-inline'` | **Aceptado**, igual que el 23/11. Estilos de Vue sin nonce. |
+| COEP / COOP / CORP missing | Low | Sin cabeceras de aislamiento entre orígenes | **Aceptado.** La SPA no usa `SharedArrayBuffer`; COOP estricto puede romper el popup de Google. |
+| Timestamp Disclosure - Unix | Low | `1502002290`, `1770035416` en `index-DDTpIheI.js` | **Falso positivo.** Constantes del bundle. |
+| Suspicious Comments | Info | Comentario de licencia (`Myers`) en el JS minificado | Info. |
+| Modern Web Application | Info | `<script type="module">` | El spider no recorre el router de Vue. |
+| Re-examine Cache-control / Storable and Cacheable | Info | HTML, CSS y robots cacheables | Normal para estáticos. |
+
+**Respecto del 23/11 desaparecieron:**
+
+| Alerta del 23/11 | Riesgo | Ahora | Por qué |
+| --- | --- | --- | --- |
+| nginx Version with Known Vulnerabilities | **High** | PASS (`Server Side Technology Version` [20020]) | El header `Server` ya no trae la versión. |
+| Server Leaks Version Information | Low | PASS (`HTTP Server Response Header` [10036]) | Mismo motivo (`server_tokens off`). |
+| Sub Resource Integrity Attribute Missing | Medium | PASS [90003] | Ya no hay `<link>` a Google Fonts: Inter se sirve desde el sitio (`font-src 'self' data:`). |
+| CSP: Wildcard Directive | Medium | No aparece | `img-src` pasó de `'self' data: https:` a `'self' data: https://*.googleusercontent.com`. Es lo que tiene hoy el `nginx.conf` del repo. |
+
+La CSP que vio ZAP coincide con la línea 12 de `nginx.conf`. Cabeceras presentes (PASS): HSTS, CSP, `X-Frame-Options`, `X-Content-Type-Options`, Permissions-Policy.
+
+---
+
+# Corrida del 2026-11-23 (histórico)
+
+Corrida local del **2026-11-23, ~22:45 (America/Montevideo)**. DAST repetido a las 23:07. Correcciones de la misma noche, más abajo.
 
 ## Qué se ejecutó
 
