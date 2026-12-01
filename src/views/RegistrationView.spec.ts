@@ -14,7 +14,7 @@ import { useGoogleRegistrationStore } from '../stores/googleRegistration'
 import type { AuthResponse, GoogleRegistration } from '../services/types'
 
 vi.mock('../services/authService', () => ({
-  authService: { googleAuthenticate: vi.fn(), registerApplicant: vi.fn(), googleRegister: vi.fn(), logout: vi.fn() },
+  authService: { googleAuthenticate: vi.fn(), registerApplicant: vi.fn(), googleRegister: vi.fn(), logout: vi.fn(), registrationAvailability: vi.fn() },
 }))
 vi.mock('../services/catalogService', () => ({ catalogService: { getSectors: vi.fn() } }))
 vi.mock('../services/postulanteService', () => ({ postulanteService: { uploadCv: vi.fn() } }))
@@ -172,6 +172,7 @@ describe('vista de registro de postulante', () => {
     vi.mocked(catalogService.getSectors).mockResolvedValue(['Ventas', 'Logistica', 'Salud', 'Comercio', 'Turismo'])
     vi.mocked(authService.registerApplicant).mockResolvedValue(sesion)
     vi.mocked(authService.googleRegister).mockResolvedValue(sesion)
+    vi.mocked(authService.registrationAvailability).mockResolvedValue({ emailExists: false, identityCardExists: false })
     vi.mocked(postulanteService.uploadCv).mockResolvedValue({} as never)
   })
   afterEach(() => {
@@ -223,12 +224,13 @@ describe('vista de registro de postulante', () => {
       expect(wrapper.find('.google-falso').attributes('data-disabled')).toBe('false')
       await wrapper.find('#residenceArea').setValue('')
       await enviar()
-      expect(wrapper.text()).toContain('Completa los campos obligatorios y verifica la contraseña.')
+      expect(wrapper.text()).toContain('Revisá los datos marcados en rojo.')
       const errores = wrapper.findAll('.app-field__error').map((item) => item.text())
       expect(errores).toEqual([
-        'Ingresa tu nombre completo.', 'Ingresa tu cédula.', 'Ingresa un teléfono.', 'Ingresa un correo.',
-        'Ingresa una contraseña.', 'Confirma tu contraseña.', 'Selecciona una zona.',
+        'Ingresá tu nombre completo.', 'Ingresá tu cédula.', 'Ingresá un teléfono.', 'Ingresá un correo.',
+        'Ingresa una contraseña.', 'Confirmá tu contraseña.', 'Seleccioná una zona.',
       ])
+      expect(authService.registrationAvailability).not.toHaveBeenCalled()
       expect(wrapper.find('#fullName').attributes('aria-invalid')).toBe('true')
       expect(titulo()).toContain('Datos Personales')
     })
@@ -238,7 +240,7 @@ describe('vista de registro de postulante', () => {
       await completarPaso1({ email: 'no-es-correo', password: 'debil', confirmPassword: 'otra' })
       await enviar()
       const errores = wrapper.findAll('.app-field__error').map((item) => item.text())
-      expect(errores).toContain('El correo no es válido.')
+      expect(errores).toContain('El correo no es válido. Revisá que tenga el formato nombre@dominio.com.')
       expect(errores).toContain('La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial.')
       expect(errores).toContain('Las contraseñas no coinciden.')
     })
@@ -256,6 +258,63 @@ describe('vista de registro de postulante', () => {
       await flushPromises()
       expect(titulo()).toContain('Datos Personales')
       expect(wrapper.find<HTMLInputElement>('#fullName').element.value).toBe('Ana Pérez')
+      expect(authService.registrationAvailability).toHaveBeenCalledWith('ana@test.uy', '4.876.543-2')
+    })
+
+    it('valida el formato de la cédula y del teléfono sin consultar al servidor', async () => {
+      await montar()
+      await completarPaso1({ identityCard: '12345', phone: '0991234' })
+      await enviar()
+      const errores = wrapper.findAll('.app-field__error').map((item) => item.text())
+      expect(errores).toEqual([
+        'La cédula debe tener entre 6 y 8 números. Podés escribirla con o sin puntos y guion.',
+        'El teléfono debe tener entre 8 y 15 números, por ejemplo 099123456.',
+      ])
+      expect(authService.registrationAvailability).not.toHaveBeenCalled()
+      expect(titulo()).toContain('Datos Personales')
+    })
+
+    it.each([
+      [{ emailExists: true, identityCardExists: false }, ['Ya existe una cuenta con este correo. Si es tuya, iniciá sesión.'],
+        'Ya hay una cuenta con uno de estos datos. Revisá el campo marcado en rojo.'],
+      [{ emailExists: false, identityCardExists: true }, ['Ya existe una cuenta con esta cédula. Si es tuya, iniciá sesión con el correo que registraste.'],
+        'Ya hay una cuenta con uno de estos datos. Revisá el campo marcado en rojo.'],
+      [{ emailExists: true, identityCardExists: true }, [
+        'Ya existe una cuenta con esta cédula. Si es tuya, iniciá sesión con el correo que registraste.',
+        'Ya existe una cuenta con este correo. Si es tuya, iniciá sesión.',
+      ], 'Ya existe una cuenta con este correo y esta cédula. Si es tuya, iniciá sesión.'],
+    ])('avisa en el paso 1 si el dato ya tiene cuenta (%o)', async (disponibilidad, errores, aviso) => {
+      vi.mocked(authService.registrationAvailability).mockResolvedValue(disponibilidad)
+      await montar()
+      await completarPaso1()
+      await enviar()
+      expect(titulo()).toContain('Datos Personales')
+      expect(wrapper.findAll('.app-field__error').map((item) => item.text())).toEqual(errores)
+      expect(wrapper.text()).toContain(aviso)
+    })
+
+    it('si no se puede verificar, explica el motivo y no avanza', async () => {
+      vi.mocked(authService.registrationAvailability).mockRejectedValue(
+        new ApiRequestError(429, '/auth/register/availability', null, 'Demasiadas solicitudes. Esperá unos minutos e intentá de nuevo.'),
+      )
+      await montar()
+      await completarPaso1()
+      await enviar()
+      expect(titulo()).toContain('Datos Personales')
+      expect(wrapper.text()).toContain('Demasiadas solicitudes. Esperá unos minutos e intentá de nuevo.')
+    })
+
+    it('mientras verifica no se puede volver a enviar', async () => {
+      const pendiente = deferred<{ emailExists: boolean; identityCardExists: boolean }>()
+      vi.mocked(authService.registrationAvailability).mockReturnValue(pendiente.promise)
+      await montar()
+      await completarPaso1()
+      await wrapper.find('form').trigger('submit')
+      await wrapper.find('form').trigger('submit')
+      expect(authService.registrationAvailability).toHaveBeenCalledTimes(1)
+      pendiente.resolve({ emailExists: false, identityCardExists: false })
+      await flushPromises()
+      expect(titulo()).toContain('Primer Perfil Laboral')
     })
   })
 
@@ -269,18 +328,20 @@ describe('vista de registro de postulante', () => {
     it('exige nombre de perfil y al menos un rubro', async () => {
       await irAlPaso2()
       await enviar()
-      expect(wrapper.text()).toContain('Indica un perfil y al menos un rubro.')
-      expect(wrapper.find('.app-field__error').text()).toBe('Indica un nombre para este perfil.')
+      expect(wrapper.text()).toContain('Completá el nombre del perfil y elegí al menos un rubro.')
+      expect(wrapper.find('.app-field__error').text()).toBe('Poné un nombre para este perfil, por ejemplo «Vendedor».')
+      expect(wrapper.find('.sector-picker__error').text()).toBe('Elegí al menos un rubro de interés.')
 
       await elegirRubro('Salud')
+      expect(wrapper.find('.sector-picker__error').exists()).toBe(false)
       await enviar()
-      expect(wrapper.text()).toContain('Indica un perfil y al menos un rubro.')
+      expect(wrapper.text()).toContain('Completá el nombre del perfil y elegí al menos un rubro.')
       expect(titulo()).toContain('Primer Perfil Laboral')
 
       await wrapper.find('#profileName').setValue('Perfil Salud')
       await boton('Salud').trigger('click')
       await enviar()
-      expect(wrapper.text()).toContain('Indica un perfil y al menos un rubro.')
+      expect(wrapper.find('.sector-picker__error').text()).toBe('Elegí al menos un rubro de interés.')
       expect(wrapper.find('.app-field__error').exists()).toBe(false)
     })
 
@@ -387,7 +448,15 @@ describe('vista de registro de postulante', () => {
       const cv = new File(['%PDF'], 'mi-cv.pdf', { type: 'application/pdf' })
       const otro = new File(['%PDF'], 'otro.pdf', { type: 'application/pdf' })
       const imagen = new File(['img'], 'foto.png', { type: 'image/png' })
-      await cargarArchivos(input, [imagen, cv, otro])
+      const pesado = new File(['%PDF'], 'grande.pdf', { type: 'application/pdf' })
+      Object.defineProperty(pesado, 'size', { value: 11 * 1024 * 1024 })
+      await cargarArchivos(input, [imagen])
+      expect(wrapper.text()).toContain('El archivo «foto.png» no es un PDF. Elegí tu CV en formato PDF.')
+      expect(wrapper.find('.upload-files').exists()).toBe(false)
+      await cargarArchivos(input, [pesado])
+      expect(wrapper.text()).toContain('El archivo «grande.pdf» pesa más de 10 MB. Elegí un PDF más liviano.')
+      await cargarArchivos(input, [cv, otro])
+      expect(wrapper.text()).not.toContain('no es un PDF')
       expect(wrapper.find('.upload-files__header strong').text()).toBe('Archivos seleccionados (1)')
       expect(wrapper.find('.upload-files__item span').text()).toBe('mi-cv.pdf')
       await wrapper.find('.upload-files__remove').trigger('click')
@@ -455,16 +524,32 @@ describe('vista de registro de postulante', () => {
       expect(wrapper.find('h1').text()).toBe('Registro completado')
     })
 
-    it('muestra el error del servidor si el alta falla y lo registra', async () => {
+    it.each([
+      ['Ya existe una cuenta con esta cédula. Si es tuya, iniciá sesión con el correo que registraste.', '#identityCard'],
+      ['Ya existe una cuenta con este correo. Si es tuya, iniciá sesión o usá otro correo.', '#email'],
+      ['El teléfono debe tener entre 8 y 15 números, por ejemplo 099123456.', '#phone'],
+    ])('si el servidor rechaza un dato personal (%s) vuelve al paso 1 y lo marca en su campo', async (mensaje, campo) => {
       const consola = vi.spyOn(console, 'error').mockImplementation(() => {})
+      vi.mocked(authService.registerApplicant).mockRejectedValueOnce(new ApiRequestError(409, '/auth/register', { detail: mensaje }, mensaje))
+      await llegarAlPaso3()
+      await aceptarTerminos()
+      await enviar()
+      expect(titulo()).toContain('Datos Personales')
+      expect(wrapper.find(campo).attributes('aria-invalid')).toBe('true')
+      expect(wrapper.find('.app-field--invalid .app-field__error').text()).toBe(mensaje)
+      expect(String(consola.mock.calls[0][0])).toMatch(/^\[register-submit\] API error .*"status":409.*"hasStoreToken":false/)
+    })
+
+    it('un error del servidor sobre otro dato se muestra en el paso 3', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
       vi.mocked(authService.registerApplicant).mockRejectedValueOnce(
-        new ApiRequestError(409, '/auth/register', { detail: 'La cédula ya está registrada.' }, 'La cédula ya está registrada.'),
+        new ApiRequestError(400, '/auth/register', { detail: 'Uno o mas rubros no son validos' }, 'Uno o mas rubros no son validos'),
       )
       await llegarAlPaso3()
       await aceptarTerminos()
       await enviar()
-      expect(wrapper.text()).toContain('La cédula ya está registrada. Revisá los datos e intentá nuevamente.')
-      expect(String(consola.mock.calls[0][0])).toMatch(/^\[register-submit\] API error .*"status":409.*"hasStoreToken":false/)
+      expect(titulo()).toContain('Curriculum Vitae')
+      expect(wrapper.text()).toContain('Uno o mas rubros no son validos')
       expect(boton('Completar Registro').attributes('disabled')).toBeUndefined()
     })
 
@@ -762,9 +847,9 @@ describe('vista de registro de postulante', () => {
       await wrapper.find('#google-fullName').setValue('   ')
       await wrapper.find('#google-residenceArea').setValue('')
       await enviar()
-      expect(wrapper.text()).toContain('Completa los datos personales que Google no proporciona.')
+      expect(wrapper.text()).toContain('Revisá los datos personales marcados en rojo.')
       const errores = wrapper.findAll('.app-field__error').map((item) => item.text())
-      expect(errores).toEqual(['Ingresa tu nombre completo.', 'Ingresa tu cédula.', 'Ingresa un teléfono.', 'Selecciona una zona.'])
+      expect(errores).toEqual(['Ingresá tu nombre completo.', 'Ingresá tu cédula.', 'Ingresá un teléfono.', 'Seleccioná una zona.'])
     })
 
     it('completa el registro con Google enviando el token de registro', async () => {
@@ -802,7 +887,7 @@ describe('vista de registro de postulante', () => {
       await aceptarTerminos()
       await enviar()
       expect(titulo()).toContain('Primer Perfil Laboral')
-      expect(wrapper.text()).toContain('Completa los datos personales que Google no proporciona.')
+      expect(wrapper.text()).toContain('Revisá los datos personales marcados en rojo.')
       expect(authService.googleRegister).not.toHaveBeenCalled()
     })
 

@@ -137,9 +137,9 @@ async function deleteAccount() {
   deleteBusy.value = true
   deleteError.value = ''
   try {
-    await postulanteService.deleteAccount(auth.token ?? undefined)
+    const { correoEnviado } = await postulanteService.deleteAccount(auth.token ?? undefined)
     auth.clearSession()
-    await router.push({ name: 'access', query: { cuenta: 'eliminada' } })
+    await router.push({ name: 'access', query: { cuenta: 'eliminada', correo: correoEnviado ? 'enviado' : 'pendiente' } })
   } catch (cause) {
     deleteError.value = userFacingError(cause, 'eliminar tu cuenta')
     deleteBusy.value = false
@@ -217,7 +217,7 @@ onMounted(load)
         </header>
         <form @submit.prevent="deleteAccount">
           <div class="modal__form-grid delete-account">
-            <p class="delete-account__text">Esta acción es definitiva: se borran tus datos, tus perfiles, tus CV y tus postulaciones. Te enviaremos un correo de confirmación.</p>
+            <p class="delete-account__text">Esta acción es definitiva: se borran tus datos, tus perfiles, tus CV y tus postulaciones. Te enviaremos un correo para avisarte.</p>
             <label class="personal-profile__form-label">Escribí {{ DELETE_WORD }} para confirmar
               <input v-model="deleteWord" class="personal-profile__form-input" autocomplete="off" :disabled="deleteBusy">
             </label>

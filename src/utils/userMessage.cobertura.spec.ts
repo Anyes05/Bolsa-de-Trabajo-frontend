@@ -48,7 +48,7 @@ describe('userFacingError: otras acciones', () => {
 
   it('404, 409, 400/422 y 5xx tienen mensajes propios', () => {
     expect(userFacingError(api(404), accion)).toContain('no encontramos el recurso')
-    expect(userFacingError(api(409, 'RUT duplicado.'), accion)).toBe('RUT duplicado. Revisá los datos e intentá nuevamente.')
+    expect(userFacingError(api(409, 'RUT duplicado.'), accion)).toBe('RUT duplicado.')
     expect(userFacingError(api(409), accion)).toContain('ya existe un registro')
     expect(userFacingError(api(422, 'Fecha inválida'), accion)).toBe('Fecha inválida')
     expect(userFacingError(api(400), accion)).toContain('campos obligatorios')

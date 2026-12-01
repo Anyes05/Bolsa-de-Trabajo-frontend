@@ -57,8 +57,9 @@ export function userFacingError(error: unknown, action: string): string {
       return `No se pudo ${action}: no encontramos el recurso solicitado. Actualizá la página e intentá de nuevo.`
     }
     if (error.status === 409) {
+      // El servidor ya explica qué está duplicado y qué hacer: se muestra tal cual, sin repetir consejos.
       return hasUsefulDetail
-        ? `${detail} Revisá los datos e intentá nuevamente.`
+        ? detail!
         : `No se pudo ${action}: ya existe un registro con esos datos. Revisá que no esté duplicado.`
     }
     if (error.status === 400 || error.status === 422) {

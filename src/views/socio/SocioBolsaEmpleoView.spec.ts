@@ -245,7 +245,7 @@ describe('SocioBolsaEmpleoView', () => {
     expect(servicio.notifyApplicant).toHaveBeenCalledTimes(1)
     rechazar(new ApiRequestError(409, '/x', null, 'Ya notificado.'))
     await flushPromises()
-    expect(contacto(w).props('error')).toBe('Ya notificado. Revisá los datos e intentá nuevamente.')
+    expect(contacto(w).props('error')).toBe('Ya notificado.')
     await contacto(w).vm.$emit('close')
     expect(contacto(w).exists()).toBe(false)
   })

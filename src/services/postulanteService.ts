@@ -68,9 +68,9 @@ export const postulanteService = {
     return request<PersonalProfile>('/postulante/datos-personales', { headers: authHeaders(authToken) })
   },
 
-  /** Borra la cuenta y todos sus datos; el backend exige la palabra de confirmación. */
+  /** Borra la cuenta y todos sus datos; el backend exige la palabra de confirmación e informa si salió el correo de aviso. */
   deleteAccount(authToken?: string) {
-    return request<void>('/postulante/cuenta', {
+    return request<{ correoEnviado: boolean }>('/postulante/cuenta', {
       method: 'DELETE',
       body: JSON.stringify({ confirmacion: 'ELIMINAR' }),
       headers: authHeaders(authToken),

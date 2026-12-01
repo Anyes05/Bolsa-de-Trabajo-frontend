@@ -296,7 +296,7 @@ describe('mi perfil del postulante', () => {
     })
 
     it('elimina la cuenta, borra la sesión local y vuelve al acceso con el aviso', async () => {
-      vi.mocked(postulanteService.deleteAccount).mockResolvedValue(undefined)
+      vi.mocked(postulanteService.deleteAccount).mockResolvedValue({ correoEnviado: true })
       const wrapper = await abrir()
       await modal(wrapper).find('input').setValue('ELIMINAR')
       await modal(wrapper).find('form').trigger('submit')
@@ -306,19 +306,21 @@ describe('mi perfil del postulante', () => {
       expect(authService.logout).not.toHaveBeenCalled()
       expect(useAuthStore().token).toBeNull()
       expect(sessionStorage.getItem('ccisj-session')).toBeNull()
-      expect(push).toHaveBeenCalledWith({ name: 'access', query: { cuenta: 'eliminada' } })
+      expect(push).toHaveBeenCalledWith({ name: 'access', query: { cuenta: 'eliminada', correo: 'enviado' } })
     })
 
     it('sin sesión el servicio recibe undefined como token', async () => {
       sinSesion()
       vi.mocked(postulanteService.personalProfile).mockResolvedValue(perfil())
-      vi.mocked(postulanteService.deleteAccount).mockResolvedValue(undefined)
+      vi.mocked(postulanteService.deleteAccount).mockResolvedValue({ correoEnviado: false })
       const wrapper = await abrir()
       await modal(wrapper).find('input').setValue('ELIMINAR')
       await modal(wrapper).find('form').trigger('submit')
       await flushPromises()
 
       expect(postulanteService.deleteAccount).toHaveBeenCalledWith(undefined)
+      // Si el correo de aviso no salió, el acceso no lo promete.
+      expect(push).toHaveBeenCalledWith({ name: 'access', query: { cuenta: 'eliminada', correo: 'pendiente' } })
     })
 
     it('si falla muestra el error, conserva la sesión y permite cancelar', async () => {
@@ -337,8 +339,8 @@ describe('mi perfil del postulante', () => {
     })
 
     it('mientras elimina no se puede cerrar ni enviar dos veces; al reabrir se limpia', async () => {
-      let resolver!: () => void
-      vi.mocked(postulanteService.deleteAccount).mockReturnValue(new Promise<void>((resolve) => { resolver = resolve }))
+      let resolver!: (valor: { correoEnviado: boolean }) => void
+      vi.mocked(postulanteService.deleteAccount).mockReturnValue(new Promise((resolve) => { resolver = resolve }))
       const wrapper = await abrir()
       await modal(wrapper).find('input').setValue('ELIMINAR')
       await modal(wrapper).find('form').trigger('submit')
@@ -349,7 +351,7 @@ describe('mi perfil del postulante', () => {
       await modal(wrapper).find('.modal__backdrop').trigger('click')
       expect(modal(wrapper).exists()).toBe(true)
 
-      resolver()
+      resolver({ correoEnviado: true })
       await flushPromises()
       expect(push).toHaveBeenCalledTimes(1)
     })

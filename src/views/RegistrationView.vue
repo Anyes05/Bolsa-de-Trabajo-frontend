@@ -21,6 +21,7 @@ import { ApiRequestError } from '../services/http'
 import { postulanteService } from '../services/postulanteService'
 import { useAuthStore } from '../stores/auth'
 import { userFacingError } from '../utils/userMessage'
+import { cedulaError, cvFileError, telefonoError } from '../utils/registrationFormat'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -136,6 +137,7 @@ function toggle(sector: string) {
     return
   }
   error.value = ''
+  fieldErrors.sectors = ''
   chosen.value = chosen.value.includes(sector)
     ? chosen.value.filter((item) => item !== sector)
     : [...chosen.value, sector]
@@ -286,49 +288,87 @@ function manualProfileSummary() {
 function validateStep(current: number) {
   clearFeedback()
   if (current === 2 && googleRegistration.pending) {
-    if (!form.fullName.trim()) fieldErrors.fullName = 'Ingresa tu nombre completo.'
-    if (!form.identityCard.trim()) fieldErrors.identityCard = 'Ingresa tu cédula.'
-    if (!form.phone.trim()) fieldErrors.phone = 'Ingresa un teléfono.'
-    if (!form.residenceArea) fieldErrors.residenceArea = 'Selecciona una zona.'
+    if (!form.fullName.trim()) fieldErrors.fullName = 'Ingresá tu nombre completo.'
+    fieldErrors.identityCard = cedulaError(form.identityCard)
+    fieldErrors.phone = telefonoError(form.phone)
+    if (!form.residenceArea) fieldErrors.residenceArea = 'Seleccioná una zona.'
     if (Object.values(fieldErrors).some(Boolean)) {
-      error.value = 'Completa los datos personales que Google no proporciona.'
+      error.value = 'Revisá los datos personales marcados en rojo.'
       return false
     }
   }
   if (current === 1) {
-    if (!form.fullName) fieldErrors.fullName = 'Ingresa tu nombre completo.'
-    if (!form.identityCard) fieldErrors.identityCard = 'Ingresa tu cédula.'
-    if (!form.phone) fieldErrors.phone = 'Ingresa un teléfono.'
-    if (!form.email) fieldErrors.email = 'Ingresa un correo.'
-    else if (!isEmail(form.email)) fieldErrors.email = 'El correo no es válido.'
+    if (!form.fullName.trim()) fieldErrors.fullName = 'Ingresá tu nombre completo.'
+    fieldErrors.identityCard = cedulaError(form.identityCard)
+    fieldErrors.phone = telefonoError(form.phone)
+    if (!form.email.trim()) fieldErrors.email = 'Ingresá un correo.'
+    else if (!isEmail(form.email.trim())) fieldErrors.email = 'El correo no es válido. Revisá que tenga el formato nombre@dominio.com.'
     const passwordError = validatePassword(form.password)
     if (passwordError) fieldErrors.password = passwordError
-    if (!form.confirmPassword) fieldErrors.confirmPassword = 'Confirma tu contraseña.'
+    if (!form.confirmPassword) fieldErrors.confirmPassword = 'Confirmá tu contraseña.'
     else if (form.confirmPassword !== form.password) fieldErrors.confirmPassword = 'Las contraseñas no coinciden.'
-    if (!form.residenceArea) fieldErrors.residenceArea = 'Selecciona una zona.'
+    if (!form.residenceArea) fieldErrors.residenceArea = 'Seleccioná una zona.'
     if (Object.values(fieldErrors).some(Boolean)) {
-      error.value = 'Completa los campos obligatorios y verifica la contraseña.'
+      error.value = 'Revisá los datos marcados en rojo.'
       return false
     }
   }
   if (current === 2) {
-    if (!form.profileName) fieldErrors.profileName = 'Indica un nombre para este perfil.'
-    if (!chosen.value.length) {
-      error.value = 'Indica un perfil y al menos un rubro.'
-      return false
-    }
-    if (fieldErrors.profileName) {
-      error.value = 'Indica un perfil y al menos un rubro.'
+    if (!form.profileName.trim()) fieldErrors.profileName = 'Poné un nombre para este perfil, por ejemplo «Vendedor».'
+    if (!chosen.value.length) fieldErrors.sectors = 'Elegí al menos un rubro de interés.'
+    if (fieldErrors.profileName || fieldErrors.sectors) {
+      error.value = 'Completá el nombre del perfil y elegí al menos un rubro.'
       return false
     }
   }
   return true
 }
 
+/** Paso con los datos personales: 1 en el registro con contraseña, 2 en el registro con Google. */
+const personalStep = () => (googleRegistration.pending ? 2 : 1)
+
+/** Avisa en el mismo paso si el correo o la cédula ya tienen una cuenta. */
+async function checkAvailability() {
+  busy.value = true
+  try {
+    const result = await authService.registrationAvailability(form.email.trim(), form.identityCard.trim())
+    if (result.emailExists) fieldErrors.email = 'Ya existe una cuenta con este correo. Si es tuya, iniciá sesión.'
+    if (result.identityCardExists) fieldErrors.identityCard = 'Ya existe una cuenta con esta cédula. Si es tuya, iniciá sesión con el correo que registraste.'
+    if (result.emailExists || result.identityCardExists) {
+      error.value = result.emailExists && result.identityCardExists
+        ? 'Ya existe una cuenta con este correo y esta cédula. Si es tuya, iniciá sesión.'
+        : 'Ya hay una cuenta con uno de estos datos. Revisá el campo marcado en rojo.'
+      return false
+    }
+    return true
+  } catch (cause) {
+    error.value = userFacingError(cause, 'verificar tus datos')
+    return false
+  } finally {
+    busy.value = false
+  }
+}
+
+/** Lleva un error del servidor al paso y al campo que corresponde. */
+function showServerError(message: string) {
+  if (/c[ée]dula/i.test(message)) {
+    fieldErrors.identityCard = message
+    step.value = personalStep()
+  } else if (/correo/i.test(message)) {
+    fieldErrors.email = message
+    step.value = personalStep()
+  } else if (/tel[ée]fono/i.test(message)) {
+    fieldErrors.phone = message
+    step.value = personalStep()
+  }
+  error.value = message
+}
+
 const acceptedTerms = ref(false)
 
 async function next() {
-  if (!validateStep(step.value)) return
+  if (busy.value || !validateStep(step.value)) return
+  if (step.value === personalStep() && !(await checkAvailability())) return
   step.value += 1
 }
 
@@ -376,9 +416,13 @@ function cancelGoogleRegistration() {
 
 function onCvFileChange(event: Event) {
   const input = event.target as HTMLInputElement
-  const selected = Array.from(input.files ?? []).filter((file) => file.type === 'application/pdf')
-  cvFiles.value = selected.slice(0, 1)
+  const file = input.files?.[0]
   input.value = ''
+  if (!file) return
+  const problem = cvFileError(file)
+  error.value = problem
+  if (problem) return
+  cvFiles.value = [file]
 }
 
 function removeCvFile(index: number) {
@@ -523,7 +567,12 @@ async function complete() {
       hasStoreToken: Boolean(auth.token),
       storeTokenLength: auth.token?.length ?? 0,
     })
-    error.value = userFacingError(exception, 'completar el registro')
+    // Duplicados (409) y datos inválidos (400) traen un mensaje claro del servidor: se muestra en su campo.
+    if (exception instanceof ApiRequestError && (exception.status === 409 || exception.status === 400) && exception.message.trim()) {
+      showServerError(exception.message.trim())
+    } else {
+      error.value = userFacingError(exception, 'completar el registro')
+    }
   } finally {
     busy.value = false
   }
@@ -687,6 +736,7 @@ async function complete() {
             </button>
           </div>
           <small class="sector-picker__hint">Elegí hasta 4 rubros desde el desplegable. Tocá uno seleccionado para quitarlo.</small>
+          <p v-if="fieldErrors.sectors" class="sector-picker__error" role="alert">{{ fieldErrors.sectors }}</p>
         </fieldset>
         <fieldset class="availability">
           <legend class="availability__legend">Disponibilidad horaria</legend>
@@ -731,7 +781,7 @@ async function complete() {
         <section v-if="cvMode === 'upload'" class="cv-option-panel" aria-labelledby="attach-cv-title">
           <h3 id="attach-cv-title" class="cv-option-panel__subheading"><Paperclip :size="18" aria-hidden="true" /> Adjuntar archivo de CV</h3>
           <div class="upload-placeholder cv-option-panel__upload-placeholder">
-            <div class="upload-placeholder__box"><small class="upload-placeholder__note">Un único CV por perfil, en formato PDF de hasta 5MB.</small></div>
+            <div class="upload-placeholder__box"><small class="upload-placeholder__note">Un único CV por perfil, en formato PDF de hasta 10 MB.</small></div>
             <label class="upload-placeholder__action" for="cv-file-input">Elegir CV</label>
             <input id="cv-file-input" class="upload-placeholder__input" type="file" accept=".pdf,application/pdf" @change="onCvFileChange">
           </div>

@@ -9,7 +9,7 @@ function api(status: number, detail = 'No fue posible completar la solicitud.') 
 describe('userFacingError', () => {
   it('prioritizes safe backend detail for validation, conflicts and rate limits', () => {
     expect(userFacingError(api(400, 'El BPS no es válido.'), 'guardar')).toBe('El BPS no es válido.')
-    expect(userFacingError(api(409, 'Ya existe el socio.'), 'guardar')).toContain('Revisá los datos')
+    expect(userFacingError(api(409, 'Ya existe el socio.'), 'guardar')).toBe('Ya existe el socio.')
     expect(userFacingError(api(429, 'Esperá 15 minutos.'), 'ingresar')).toBe('Esperá 15 minutos.')
   })
 

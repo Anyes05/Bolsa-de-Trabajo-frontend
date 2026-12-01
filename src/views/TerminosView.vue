@@ -33,14 +33,70 @@ import BrandLogo from '../components/BrandLogo.vue'
 
     <section class="terms__section">
       <h2 class="terms__heading">3. Datos personales</h2>
+      <ul class="terms__list">
+        <li class="terms__item">
+          El CCISJ es el responsable de los datos personales que se tratan en el sistema, de acuerdo con la Ley N.º 18.331
+          de Protección de Datos Personales.
+        </li>
+        <li class="terms__item">
+          Se tratan cédulas, correos, teléfonos, CV, fotos y datos de caja, con la finalidad de operar la bolsa de empleo y
+          la administración del Centro.
+        </li>
+        <li class="terms__item">
+          Si el postulante ingresa con Google, se usan el nombre, el correo y la foto de perfil de su cuenta de Google.
+        </li>
+        <li class="terms__item">
+          El socio solo ve el CV asociado a una postulación a su oferta, no todos los CV del perfil.
+        </li>
+        <li class="terms__item">
+          La base de datos y los archivos se almacenan en servicios de Amazon Web Services ubicados en Estados Unidos, y los
+          correos se envían a través de Gmail (Google). Al aceptar estos términos, el usuario consiente que sus datos se
+          traten en esos servicios fuera de Uruguay.
+        </li>
+      </ul>
+    </section>
+
+    <section class="terms__section">
+      <h2 class="terms__heading">4. Plazo de conservación de los datos</h2>
+      <ul class="terms__list">
+        <li class="terms__item">
+          Los datos del postulante (datos personales, foto, perfiles, CV y postulaciones) se conservan mientras su cuenta
+          exista. Cuando el postulante elimina su cuenta, se borran de inmediato y de forma definitiva, y sus CV se borran
+          del almacenamiento de archivos en pocos minutos.
+        </li>
+        <li class="terms__item">
+          Si el postulante no confirma su interés tras dos meses sin actividad, sus perfiles dejan de mostrarse a las
+          empresas, pero sus datos se conservan hasta que vuelva a confirmar o elimine su cuenta.
+        </li>
+        <li class="terms__item">
+          Al reemplazar o eliminar un CV, el archivo anterior se borra en pocos minutos.
+        </li>
+        <li class="terms__item">
+          Los datos de los socios se conservan mientras integren el padrón. Si se dan de baja, se conservan su deuda, sus
+          pagos y su historial, por tratarse de registros contables del CCISJ, durante el plazo que exijan las normas
+          contables y tributarias aplicables.
+        </li>
+        <li class="terms__item">
+          Las copias de seguridad de la base de datos se conservan 7 días. Por eso, los datos eliminados pueden permanecer
+          en esas copias hasta ese plazo, sin estar disponibles en el sistema.
+        </li>
+      </ul>
+    </section>
+
+    <section class="terms__section">
+      <h2 class="terms__heading">5. Derechos del titular de los datos</h2>
       <p class="terms__text">
-        Se tratan cédulas, correos, teléfonos, CV, fotos y datos de caja con la finalidad de operar la bolsa y la
-        administración del centro. El socio solo ve el CV asociado a una postulación a su oferta, no todos los CV del perfil.
+        Según la Ley N.º 18.331, cada persona puede acceder a sus datos, pedir que se corrijan o que se eliminen.
+        El postulante puede consultar y corregir sus datos en «Mi perfil» y eliminar su cuenta desde esa misma pantalla.
+        La eliminación es definitiva: borra sus datos personales, su foto, sus perfiles, sus CV y sus postulaciones, y se
+        le envía un correo para avisarle. Los datos de los socios dados de baja se conservan como registro contable del
+        CCISJ (sección 4). Para ejercer estos derechos por otra vía, por ejemplo si no puede ingresar a su cuenta, puede
+        dirigirse a la administración del CCISJ.
       </p>
     </section>
 
     <section class="terms__section">
-      <h2 class="terms__heading">4. Contenido y archivos</h2>
+      <h2 class="terms__heading">6. Contenido y archivos</h2>
       <p class="terms__text">
         Está prohibido subir archivos que no sean el CV o la foto declarados, o contenido ilícito.
         El sistema verifica el tipo real del archivo (no solo la extensión).
@@ -48,15 +104,25 @@ import BrandLogo from '../components/BrandLogo.vue'
     </section>
 
     <section class="terms__section">
-      <h2 class="terms__heading">5. Comunicaciones</h2>
-      <p class="terms__text">
-        El CCISJ y las empresas socias pueden enviar avisos relacionados con postulaciones, aniversarios y permanencia.
-        El postulante puede pausar su visibilidad en la bolsa.
-      </p>
+      <h2 class="terms__heading">7. Comunicaciones</h2>
+      <ul class="terms__list">
+        <li class="terms__item">
+          El postulante recibe un correo de bienvenida al registrarse, los comunicados del CCISJ, el resultado de una
+          postulación cuando la empresa decide informárselo, consultas periódicas para confirmar que sigue buscando empleo y un aviso si elimina su
+          cuenta. Si no confirma que sigue buscando, sus perfiles se ocultan de la bolsa.
+        </li>
+        <li class="terms__item">
+          El socio recibe sus datos de acceso al ser dado de alta, los comunicados del CCISJ y un saludo en su aniversario.
+          Puede desactivar los correos; en ese caso, sigue recibiendo los avisos dentro del sistema.
+        </li>
+        <li class="terms__item">
+          El postulante puede pausar su visibilidad en la bolsa en cualquier momento.
+        </li>
+      </ul>
     </section>
 
     <section class="terms__section">
-      <h2 class="terms__heading">6. Limitación</h2>
+      <h2 class="terms__heading">8. Limitación</h2>
       <p class="terms__text">
         El sistema facilita el contacto entre empresas y postulantes. No constituye una oferta de empleo ni una
         contratación por parte del CCISJ.

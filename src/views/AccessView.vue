@@ -21,6 +21,10 @@ const router = useRouter()
 const route = useRoute()
 // Llega desde Mi perfil después de que el postulante eliminó su cuenta.
 const accountDeleted = route.query.cuenta === 'eliminada'
+// Solo se promete el correo de aviso si el servidor confirmó que salió.
+const deletedNotice = route.query.correo === 'enviado'
+  ? 'Tu cuenta fue eliminada junto con todos tus datos. Te enviamos un correo para avisarte.'
+  : 'Tu cuenta fue eliminada junto con todos tus datos.'
 const auth = useAuthStore()
 const googleRegistration = useGoogleRegistrationStore()
 const googleLinkCredential = ref<GoogleCredential | null>(null)
@@ -131,7 +135,7 @@ async function signInGoogle(credential: GoogleCredential) {
       <section v-if="!detail" class="access-card" aria-labelledby="access-title">
         <h2 id="access-title" class="access-card__title">Bienvenido</h2>
         <p class="access-card__subtitle">¿Cómo quieres ingresar?</p>
-        <AppAlert v-if="accountDeleted" tone="success">Tu cuenta fue eliminada junto con todos tus datos. Te enviamos un correo de confirmación.</AppAlert>
+        <AppAlert v-if="accountDeleted" tone="success">{{ deletedNotice }}</AppAlert>
         <nav class="access-card__roles" aria-label="Selección de rol">
           <RoleOption
             v-for="option in roleOptions"

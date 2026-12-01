@@ -20,8 +20,11 @@ describe('vista de términos y condiciones', () => {
     expect(wrapper.find('h1').text()).toBe('Términos y condiciones')
     expect(wrapper.findAll('h2').map((titulo) => titulo.text())).toEqual([
       '1. Quién opera el sistema', '2. Cuentas', '3. Datos personales',
-      '4. Contenido y archivos', '5. Comunicaciones', '6. Limitación',
+      '4. Plazo de conservación de los datos', '5. Derechos del titular de los datos',
+      '6. Contenido y archivos', '7. Comunicaciones', '8. Limitación',
     ])
+    expect(wrapper.text()).toContain('se borran de inmediato y de forma definitiva')
+    expect(wrapper.text()).toContain('Ley N.º 18.331')
     expect(wrapper.find('a').attributes('href')).toBe('/')
     expect(wrapper.find('img.brand-logo').exists()).toBe(true)
   })
