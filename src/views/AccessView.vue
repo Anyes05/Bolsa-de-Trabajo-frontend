@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
 import BrandPanel from '../components/BrandPanel.vue'
 import RoleOption from '../components/RoleOption.vue'
@@ -18,6 +18,9 @@ import type { GoogleCredential, AuthResponse } from '../services/types'
 import { userFacingError } from '../utils/userMessage'
 
 const router = useRouter()
+const route = useRoute()
+// Llega desde Mi perfil después de que el postulante eliminó su cuenta.
+const accountDeleted = route.query.cuenta === 'eliminada'
 const auth = useAuthStore()
 const googleRegistration = useGoogleRegistrationStore()
 const googleLinkCredential = ref<GoogleCredential | null>(null)
@@ -128,6 +131,7 @@ async function signInGoogle(credential: GoogleCredential) {
       <section v-if="!detail" class="access-card" aria-labelledby="access-title">
         <h2 id="access-title" class="access-card__title">Bienvenido</h2>
         <p class="access-card__subtitle">¿Cómo quieres ingresar?</p>
+        <AppAlert v-if="accountDeleted" tone="success">Tu cuenta fue eliminada junto con todos tus datos. Te enviamos un correo de confirmación.</AppAlert>
         <nav class="access-card__roles" aria-label="Selección de rol">
           <RoleOption
             v-for="option in roleOptions"

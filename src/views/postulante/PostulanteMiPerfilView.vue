@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import AppAlert from '../../components/AppAlert.vue'
 import AppButton from '../../components/AppButton.vue'
 import PasswordInput from '../../components/PasswordInput.vue'
@@ -13,6 +14,13 @@ import { userFacingError } from '../../utils/userMessage'
 import { isValidPassword, PASSWORD_HINT } from '../../utils/password'
 
 const auth = useAuthStore()
+const router = useRouter()
+const DELETE_WORD = 'ELIMINAR'
+const deleteOpen = ref(false)
+const deleteWord = ref('')
+const deleteBusy = ref(false)
+const deleteError = ref('')
+const canDelete = computed(() => deleteWord.value.trim().toUpperCase() === DELETE_WORD)
 const profile = ref<PersonalProfile | null>(null)
 const loading = ref(false)
 const saving = ref(false)
@@ -114,6 +122,30 @@ async function onPhotoChange(event: Event) {
   }
 }
 
+function openDelete() {
+  deleteWord.value = ''
+  deleteError.value = ''
+  deleteOpen.value = true
+}
+
+function closeDelete() {
+  if (!deleteBusy.value) deleteOpen.value = false
+}
+
+async function deleteAccount() {
+  if (!canDelete.value || deleteBusy.value) return
+  deleteBusy.value = true
+  deleteError.value = ''
+  try {
+    await postulanteService.deleteAccount(auth.token ?? undefined)
+    auth.clearSession()
+    await router.push({ name: 'access', query: { cuenta: 'eliminada' } })
+  } catch (cause) {
+    deleteError.value = userFacingError(cause, 'eliminar tu cuenta')
+    deleteBusy.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -168,6 +200,37 @@ onMounted(load)
           </AppButton>
         </footer>
       </form>
+      <section class="personal-profile__form personal-profile__form--danger" aria-labelledby="applicant-delete-title">
+        <h3 id="applicant-delete-title">Eliminar cuenta</h3>
+        <p>Se borran tus datos personales, tu foto, tus perfiles, tus CV y tus postulaciones. Las empresas dejan de verlos y no se puede deshacer. Si más adelante querés volver, podés registrarte de nuevo con el mismo correo.</p>
+        <footer class="personal-profile__form-footer">
+          <AppButton variant="danger" @click="openDelete">Eliminar mi cuenta</AppButton>
+        </footer>
+      </section>
     </section>
+
+    <div v-if="deleteOpen" class="modal" aria-modal="true" aria-labelledby="delete-account-title">
+      <div class="modal__backdrop" @click="closeDelete"></div>
+      <section class="modal__panel">
+        <header class="modal__header">
+          <h3 id="delete-account-title" class="modal__header-subheading">Eliminar cuenta</h3>
+        </header>
+        <form @submit.prevent="deleteAccount">
+          <div class="modal__form-grid delete-account">
+            <p class="delete-account__text">Esta acción es definitiva: se borran tus datos, tus perfiles, tus CV y tus postulaciones. Te enviaremos un correo de confirmación.</p>
+            <label class="personal-profile__form-label">Escribí {{ DELETE_WORD }} para confirmar
+              <input v-model="deleteWord" class="personal-profile__form-input" autocomplete="off" :disabled="deleteBusy">
+            </label>
+            <AppAlert v-if="deleteError" tone="error">{{ deleteError }}</AppAlert>
+          </div>
+          <footer class="modal__actions">
+            <AppButton class="modal__actions-app-button" variant="secondary" :disabled="deleteBusy" @click="closeDelete">Cancelar</AppButton>
+            <AppButton class="modal__actions-app-button" type="submit" variant="danger" :loading="deleteBusy" :disabled="!canDelete">
+              {{ deleteBusy ? 'Eliminando...' : 'Eliminar definitivamente' }}
+            </AppButton>
+          </footer>
+        </form>
+      </section>
+    </div>
   </PostulanteShell>
 </template>

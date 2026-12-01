@@ -68,6 +68,15 @@ export const postulanteService = {
     return request<PersonalProfile>('/postulante/datos-personales', { headers: authHeaders(authToken) })
   },
 
+  /** Borra la cuenta y todos sus datos; el backend exige la palabra de confirmación. */
+  deleteAccount(authToken?: string) {
+    return request<void>('/postulante/cuenta', {
+      method: 'DELETE',
+      body: JSON.stringify({ confirmacion: 'ELIMINAR' }),
+      headers: authHeaders(authToken),
+    })
+  },
+
   updatePersonalProfile(profile: Omit<PersonalProfile, 'email' | 'fotoUrl'>, authToken?: string) {
     return request<PersonalProfile>('/postulante/datos-personales', {
       method: 'PUT',

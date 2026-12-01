@@ -105,6 +105,16 @@ describe('applicant profile API service', () => {
     })
   })
 
+  it('deletes the account sending the confirmation word', async () => {
+    await postulanteService.deleteAccount('token')
+
+    expect(request).toHaveBeenCalledWith('/postulante/cuenta', {
+      method: 'DELETE',
+      body: JSON.stringify({ confirmacion: 'ELIMINAR' }),
+      headers: { Authorization: 'Bearer token' },
+    })
+  })
+
   it('reads and updates personal details without sending immutable fields', async () => {
     const update: Omit<PersonalProfile, 'email' | 'fotoUrl'> = {
       nombreCompleto: 'Ana Pérez',

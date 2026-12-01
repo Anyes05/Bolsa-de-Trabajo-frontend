@@ -13,7 +13,12 @@ vi.mock('../../services/authService', () => ({
   authService: { changePassword: vi.fn(), currentUser: vi.fn(), logout: vi.fn(), uploadProfilePhoto: vi.fn(), removeProfilePhoto: vi.fn() },
 }))
 vi.mock('../../services/postulanteService', () => ({
-  postulanteService: { personalProfile: vi.fn(), updatePersonalProfile: vi.fn(), uploadProfilePhoto: vi.fn() },
+  postulanteService: { personalProfile: vi.fn(), updatePersonalProfile: vi.fn(), uploadProfilePhoto: vi.fn(), deleteAccount: vi.fn() },
+}))
+const push = vi.fn()
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
+  useRouter: () => ({ push }),
 }))
 
 const ShellStub = defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) })
@@ -255,5 +260,112 @@ describe('mi perfil del postulante', () => {
     vm.profile = null
     await vm.save()
     expect(postulanteService.updatePersonalProfile).not.toHaveBeenCalled()
+  })
+
+  describe('eliminar cuenta', () => {
+    const modal = (wrapper: VueWrapper) => wrapper.find('.modal')
+    const confirmar = (wrapper: VueWrapper) => wrapper.find('.modal button[type="submit"]')
+
+    async function abrir() {
+      const wrapper = await montar()
+      await wrapper.find('section[aria-labelledby="applicant-delete-title"] button').trigger('click')
+      return wrapper
+    }
+
+    it('explica qué se borra y abre la confirmación con el botón deshabilitado', async () => {
+      const wrapper = await montar()
+      expect(wrapper.text()).toContain('Eliminar cuenta')
+      expect(wrapper.text()).toContain('no se puede deshacer')
+      expect(modal(wrapper).exists()).toBe(false)
+
+      await wrapper.find('section[aria-labelledby="applicant-delete-title"] button').trigger('click')
+
+      expect(modal(wrapper).exists()).toBe(true)
+      expect(confirmar(wrapper).attributes('disabled')).toBeDefined()
+    })
+
+    it('solo habilita la eliminación al escribir ELIMINAR (sin importar mayúsculas ni espacios)', async () => {
+      const wrapper = await abrir()
+      await modal(wrapper).find('input').setValue('borrar')
+      expect(confirmar(wrapper).attributes('disabled')).toBeDefined()
+      await modal(wrapper).find('form').trigger('submit')
+      expect(postulanteService.deleteAccount).not.toHaveBeenCalled()
+
+      await modal(wrapper).find('input').setValue('  eliminar ')
+      expect(confirmar(wrapper).attributes('disabled')).toBeUndefined()
+    })
+
+    it('elimina la cuenta, borra la sesión local y vuelve al acceso con el aviso', async () => {
+      vi.mocked(postulanteService.deleteAccount).mockResolvedValue(undefined)
+      const wrapper = await abrir()
+      await modal(wrapper).find('input').setValue('ELIMINAR')
+      await modal(wrapper).find('form').trigger('submit')
+      await flushPromises()
+
+      expect(postulanteService.deleteAccount).toHaveBeenCalledWith('tok')
+      expect(authService.logout).not.toHaveBeenCalled()
+      expect(useAuthStore().token).toBeNull()
+      expect(sessionStorage.getItem('ccisj-session')).toBeNull()
+      expect(push).toHaveBeenCalledWith({ name: 'access', query: { cuenta: 'eliminada' } })
+    })
+
+    it('sin sesión el servicio recibe undefined como token', async () => {
+      sinSesion()
+      vi.mocked(postulanteService.personalProfile).mockResolvedValue(perfil())
+      vi.mocked(postulanteService.deleteAccount).mockResolvedValue(undefined)
+      const wrapper = await abrir()
+      await modal(wrapper).find('input').setValue('ELIMINAR')
+      await modal(wrapper).find('form').trigger('submit')
+      await flushPromises()
+
+      expect(postulanteService.deleteAccount).toHaveBeenCalledWith(undefined)
+    })
+
+    it('si falla muestra el error, conserva la sesión y permite cancelar', async () => {
+      vi.mocked(postulanteService.deleteAccount).mockRejectedValue(new Error('Servidor caído'))
+      const wrapper = await abrir()
+      await modal(wrapper).find('input').setValue('ELIMINAR')
+      await modal(wrapper).find('form').trigger('submit')
+      await flushPromises()
+
+      expect(modal(wrapper).find('.app-alert').text()).toContain('Servidor caído')
+      expect(useAuthStore().token).toBe('tok')
+      expect(push).not.toHaveBeenCalled()
+
+      await modal(wrapper).findAll('button').find((boton) => boton.text() === 'Cancelar')!.trigger('click')
+      expect(modal(wrapper).exists()).toBe(false)
+    })
+
+    it('mientras elimina no se puede cerrar ni enviar dos veces; al reabrir se limpia', async () => {
+      let resolver!: () => void
+      vi.mocked(postulanteService.deleteAccount).mockReturnValue(new Promise<void>((resolve) => { resolver = resolve }))
+      const wrapper = await abrir()
+      await modal(wrapper).find('input').setValue('ELIMINAR')
+      await modal(wrapper).find('form').trigger('submit')
+      await modal(wrapper).find('form').trigger('submit')
+      expect(postulanteService.deleteAccount).toHaveBeenCalledTimes(1)
+      expect(confirmar(wrapper).text()).toContain('Eliminando...')
+
+      await modal(wrapper).find('.modal__backdrop').trigger('click')
+      expect(modal(wrapper).exists()).toBe(true)
+
+      resolver()
+      await flushPromises()
+      expect(push).toHaveBeenCalledTimes(1)
+    })
+
+    it('al cerrar con el fondo y reabrir, el campo y el error quedan vacíos', async () => {
+      vi.mocked(postulanteService.deleteAccount).mockRejectedValue(new Error('Falla'))
+      const wrapper = await abrir()
+      await modal(wrapper).find('input').setValue('ELIMINAR')
+      await modal(wrapper).find('form').trigger('submit')
+      await flushPromises()
+      await modal(wrapper).find('.modal__backdrop').trigger('click')
+      expect(modal(wrapper).exists()).toBe(false)
+
+      await wrapper.find('section[aria-labelledby="applicant-delete-title"] button').trigger('click')
+      expect((modal(wrapper).find('input').element as HTMLInputElement).value).toBe('')
+      expect(modal(wrapper).find('.app-alert').exists()).toBe(false)
+    })
   })
 })

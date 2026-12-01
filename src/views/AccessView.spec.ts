@@ -88,6 +88,15 @@ describe('vista de acceso', () => {
     vi.unstubAllGlobals()
   })
 
+  it('después de eliminar la cuenta muestra el aviso de confirmación', async () => {
+    router = crearRouter()
+    await router.push({ name: 'access', query: { cuenta: 'eliminada' } })
+    await router.isReady()
+    wrapper = mount(AccessView, { global: { plugins: [router], stubs: { GoogleSignInButton: GoogleFalso } } })
+
+    expect(wrapper.find('.app-alert--success').text()).toContain('Tu cuenta fue eliminada')
+  })
+
   it('muestra los tres roles y el enlace de registro', async () => {
     await montar()
     const roles = wrapper.findAll('.role-option')

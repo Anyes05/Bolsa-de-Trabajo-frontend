@@ -147,6 +147,17 @@ export const useAuthStore = defineStore('auth', () => {
   async function logout() {
     const logoutRequest = token.value ? authService.logout() : null
     // Clear local auth before awaiting the server so navigation guards allow the sign-in page.
+    clearSession()
+
+    try {
+      await logoutRequest
+    } catch {
+      // The local session is already cleared if the server is unavailable.
+    }
+  }
+
+  /** Borra solo la sesión local, sin avisar al servidor (por ejemplo, tras eliminar la cuenta). */
+  function clearSession() {
     setPhotoUrl(null)
     token.value = null
     email.value = null
@@ -155,12 +166,6 @@ export const useAuthStore = defineStore('auth', () => {
     esDirectivo.value = false
     debeCambiarPassword.value = false
     sessionStorage.removeItem(STORAGE_KEY)
-
-    try {
-      await logoutRequest
-    } catch {
-      // The local session is already cleared if the server is unavailable.
-    }
   }
 
   return {
@@ -182,5 +187,6 @@ export const useAuthStore = defineStore('auth', () => {
     setEsDirectivo,
     setDebeCambiarPassword,
     logout,
+    clearSession,
   }
 })

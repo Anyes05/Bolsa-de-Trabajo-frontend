@@ -3490,6 +3490,9 @@ button:disabled {
 .personal-profile__photo-image,.personal-profile__photo-inline { background: var(--t-bg-e6f6ed); border-radius: 50%; color: var(--t-fg-078f45); height: 74px; object-fit: cover; width: 74px; display: grid; place-items: center; font-size: 23px; font-weight: 700; }
 .personal-profile__photo-label { color: var(--t-fg-078f45); cursor: pointer; font-weight: 700; }
 .personal-profile__photo-input { display: none; }
+.personal-profile__form--danger { border-color: var(--t-line-fcb8b8); }
+.delete-account { display: grid; gap: 14px; }
+.delete-account__text { margin: 0; }
 
 /* Block: modal */
 .modal {
