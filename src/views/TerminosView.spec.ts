@@ -26,6 +26,10 @@ describe('vista de términos y condiciones', () => {
     expect(wrapper.text()).toContain('se borran de inmediato y de forma definitiva')
     expect(wrapper.text()).toContain('Ley N.º 18.331')
     expect(wrapper.find('a').attributes('href')).toBe('/')
+    // Canal concreto para ejercer los derechos de la Ley 18.331.
+    expect(wrapper.find('a[href="mailto:info@ccisanjose.com.uy"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('4342 2052')
+    expect(wrapper.text()).toContain('Artigas 525, San José de Mayo')
     expect(wrapper.find('img.brand-logo').exists()).toBe(true)
   })
 })

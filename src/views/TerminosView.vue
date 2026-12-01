@@ -35,8 +35,8 @@ import BrandLogo from '../components/BrandLogo.vue'
       <h2 class="terms__heading">3. Datos personales</h2>
       <ul class="terms__list">
         <li class="terms__item">
-          El CCISJ es el responsable de los datos personales que se tratan en el sistema, de acuerdo con la Ley N.º 18.331
-          de Protección de Datos Personales.
+          El CCISJ (Artigas 525, San José de Mayo, San José) es el responsable de los datos personales que se tratan en el
+          sistema, de acuerdo con la Ley N.º 18.331 de Protección de Datos Personales.
         </li>
         <li class="terms__item">
           Se tratan cédulas, correos, teléfonos, CV, fotos y datos de caja, con la finalidad de operar la bolsa de empleo y
@@ -50,8 +50,8 @@ import BrandLogo from '../components/BrandLogo.vue'
         </li>
         <li class="terms__item">
           La base de datos y los archivos se almacenan en servicios de Amazon Web Services ubicados en Estados Unidos, y los
-          correos se envían a través de Gmail (Google). Al aceptar estos términos, el usuario consiente que sus datos se
-          traten en esos servicios fuera de Uruguay.
+          correos se envían a través de Gmail (Google). El postulante, al aceptar estos términos en su registro, consiente
+          que sus datos se traten en esos servicios fuera de Uruguay.
         </li>
       </ul>
     </section>
@@ -65,20 +65,21 @@ import BrandLogo from '../components/BrandLogo.vue'
           del almacenamiento de archivos en pocos minutos.
         </li>
         <li class="terms__item">
-          Si el postulante no confirma su interés tras dos meses sin actividad, sus perfiles dejan de mostrarse a las
-          empresas, pero sus datos se conservan hasta que vuelva a confirmar o elimine su cuenta.
+          Si el postulante pasa dos meses sin actividad, se le pide que confirme su interés; si no lo hace en los 7 días
+          siguientes, sus perfiles dejan de mostrarse a las empresas, pero sus datos se conservan hasta que vuelva a
+          confirmar o elimine su cuenta.
         </li>
         <li class="terms__item">
           Al reemplazar o eliminar un CV, el archivo anterior se borra en pocos minutos.
         </li>
         <li class="terms__item">
-          Los datos de los socios se conservan mientras integren el padrón. Si se dan de baja, se conservan su deuda, sus
-          pagos y su historial, por tratarse de registros contables del CCISJ, durante el plazo que exijan las normas
-          contables y tributarias aplicables.
+          Los datos de los socios se conservan mientras integren el padrón. Si se dan de baja, se conservan sus datos y sus
+          registros contables (deuda, pagos e historial) durante el plazo que exijan las normas contables y tributarias
+          aplicables.
         </li>
         <li class="terms__item">
-          Las copias de seguridad de la base de datos se conservan 7 días. Por eso, los datos eliminados pueden permanecer
-          en esas copias hasta ese plazo, sin estar disponibles en el sistema.
+          Las copias de seguridad de la base de datos se guardan 7 días. Los datos eliminados pueden permanecer en esas
+          copias hasta que venzan, sin estar disponibles en el sistema.
         </li>
       </ul>
     </section>
@@ -89,9 +90,11 @@ import BrandLogo from '../components/BrandLogo.vue'
         Según la Ley N.º 18.331, cada persona puede acceder a sus datos, pedir que se corrijan o que se eliminen.
         El postulante puede consultar y corregir sus datos en «Mi perfil» y eliminar su cuenta desde esa misma pantalla.
         La eliminación es definitiva: borra sus datos personales, su foto, sus perfiles, sus CV y sus postulaciones, y se
-        le envía un correo para avisarle. Los datos de los socios dados de baja se conservan como registro contable del
-        CCISJ (sección 4). Para ejercer estos derechos por otra vía, por ejemplo si no puede ingresar a su cuenta, puede
-        dirigirse a la administración del CCISJ.
+        le envía un correo para avisarle. Los datos de los socios dados de baja se conservan junto con sus registros
+        contables (sección 4). Para ejercer estos derechos por otra vía, por ejemplo si no puede ingresar a su cuenta,
+        puede escribir a
+        <a class="terms__link" href="mailto:info@ccisanjose.com.uy">info@ccisanjose.com.uy</a>, llamar al 4342 2052 o
+        acercarse a Artigas 525, San José de Mayo, San José.
       </p>
     </section>
 
@@ -107,13 +110,15 @@ import BrandLogo from '../components/BrandLogo.vue'
       <h2 class="terms__heading">7. Comunicaciones</h2>
       <ul class="terms__list">
         <li class="terms__item">
-          El postulante recibe un correo de bienvenida al registrarse, los comunicados del CCISJ, el resultado de una
-          postulación cuando la empresa decide informárselo, consultas periódicas para confirmar que sigue buscando empleo y un aviso si elimina su
-          cuenta. Si no confirma que sigue buscando, sus perfiles se ocultan de la bolsa.
+          El postulante recibe notificaciones en la campana del sistema y por correo: la bienvenida al registrarse, el
+          resultado de una postulación cuando la empresa decide informárselo y consultas periódicas para confirmar que
+          sigue buscando empleo. Si no confirma, sus perfiles se ocultan de la bolsa. Si elimina su cuenta, recibe un aviso
+          por correo.
         </li>
         <li class="terms__item">
-          El socio recibe sus datos de acceso al ser dado de alta, los comunicados del CCISJ y un saludo en su aniversario.
-          Puede desactivar los correos; en ese caso, sigue recibiendo los avisos dentro del sistema.
+          El socio recibe por correo sus datos de acceso al ser dado de alta. Después, recibe los comunicados del CCISJ y un
+          saludo en su aniversario, en la campana del sistema y por correo. Puede desactivar los correos; en ese caso,
+          sigue recibiendo esos avisos en la campana.
         </li>
         <li class="terms__item">
           El postulante puede pausar su visibilidad en la bolsa en cualquier momento.
