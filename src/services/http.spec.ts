@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiRequestError, request } from './http'
+import { ApiRequestError, request, requestBlob } from './http'
 
 describe('HTTP client', () => {
   const storage = new Map<string, string>()
@@ -17,6 +17,24 @@ describe('HTTP client', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+
+  it('requestBlob devuelve el cuerpo binario y usa el mismo manejo de errores', async () => {
+    storage.set('ccisj-session', JSON.stringify({ token: 'abc123' }))
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(new Blob(['%PDF-1.7'], { type: 'application/pdf' }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: 'CV no encontrado' }), {
+        status: 404, headers: { 'Content-Type': 'application/json' },
+      }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const archivo = await requestBlob('/postulante/cvs/5/archivo')
+    expect(await archivo.text()).toBe('%PDF-1.7')
+    expect((fetchMock.mock.calls[0][1].headers as Record<string, string>).Authorization).toBe('Bearer abc123')
+
+    const error = await requestBlob('/postulante/cvs/6/archivo').catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiRequestError)
+    expect(error).toMatchObject({ status: 404, message: 'CV no encontrado' })
   })
 
   it('does not send Authorization when the stored session has no token', async () => {

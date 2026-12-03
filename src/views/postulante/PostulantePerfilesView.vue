@@ -160,25 +160,78 @@ function toggleSector(sector: string) {
     : [...editing.value.rubros, sector]
 }
 
-async function saveProfile() {
-  if (!editing.value) return
-  saving.value = true
+// CV que el formulario tiene listo para subir: el PDF elegido o, si no hay, el CV manual con contenido.
+function pendingCv(): { file: File; resumen?: string } | null {
+  if (selectedFile.value) return { file: selectedFile.value }
+  const manual = manualCvOpen.value ? buildManualCv() : null
+  return manual ? { file: manual, resumen: manualCv.summary || undefined } : null
+}
+
+type UploadResult = 'ok' | 'cancelado' | 'error'
+
+// Sube el CV de un perfil ya guardado. Si el perfil ya tenía CV, pide confirmar el reemplazo.
+async function sendCv(profileId: number, file: File, resumen: string | undefined, confirmText: string, errorAction: string): Promise<UploadResult> {
+  const reemplazar = cvsFor(profileId).length > 0
+  if (reemplazar && !window.confirm(confirmText)) return 'cancelado'
+  uploading.value = true
+  editorError.value = ''
   try {
-    const { id, ...profile } = editing.value
-    const updated = id
+    await postulanteService.uploadCv(file, resumen, auth.token ?? undefined, profileId, reemplazar)
+    await load()
+    return 'ok'
+  } catch (error) {
+    messageTone.value = 'error'
+    message.value = userFacingError(error, errorAction)
+    editorError.value = message.value
+    return 'error'
+  } finally {
+    uploading.value = false
+  }
+}
+
+const REPLACE_CONFIRM = '¿Reemplazar el CV de este perfil? El documento anterior será eliminado y las postulaciones vinculadas utilizarán el nuevo CV.'
+
+async function saveProfile() {
+  if (!editing.value || saving.value || uploading.value) return
+  saving.value = true
+  const { id, ...profile } = editing.value
+  let updated: ProfessionalProfile
+  try {
+    updated = id
       ? await postulanteService.updateProfile(editing.value, auth.token ?? undefined)
       : await postulanteService.createProfile(profile, auth.token ?? undefined)
-    profiles.value = id
-      ? profiles.value.map((current) => current.id === updated.id ? updated : current)
-      : [...profiles.value, updated]
-    editing.value = null
-    messageTone.value = 'success'
-    message.value = id ? 'El perfil profesional se actualizó correctamente.' : 'El perfil profesional se creó correctamente.'
   } catch (error) {
     messageTone.value = 'error'
     message.value = userFacingError(error, 'guardar el perfil profesional')
-  } finally {
     saving.value = false
+    return
+  }
+  profiles.value = id
+    ? profiles.value.map((current) => current.id === updated.id ? updated : current)
+    : [...profiles.value, updated]
+  // Desde acá el perfil existe: si falla el CV, el editor sigue abierto sobre el perfil ya guardado.
+  editing.value = copyProfile(updated)
+
+  const cv = pendingCv()
+  let resultado: UploadResult | null = null
+  if (cv) {
+    resultado = await sendCv(updated.id, cv.file, cv.resumen, REPLACE_CONFIRM, 'subir el CV del perfil')
+  }
+  saving.value = false
+  if (resultado === 'error') {
+    message.value = `${id ? 'Los datos del perfil se guardaron' : 'El perfil se creó'}, pero no se pudo subir el CV: ${message.value}`
+    editorError.value = message.value
+    return
+  }
+  editing.value = null
+  selectedFile.value = null
+  messageTone.value = 'success'
+  if (resultado === 'ok') {
+    message.value = id ? 'El perfil profesional y su CV se actualizaron correctamente.' : 'El perfil profesional y su CV se crearon correctamente.'
+  } else if (resultado === 'cancelado') {
+    message.value = 'El perfil profesional se actualizó. Se mantuvo el CV anterior.'
+  } else {
+    message.value = id ? 'El perfil profesional se actualizó correctamente.' : 'El perfil profesional se creó correctamente.'
   }
 }
 
@@ -208,23 +261,12 @@ function onFileChange(event: Event) {
 }
 
 async function uploadCv() {
-  if (!editing.value || !selectedFile.value || uploading.value) return
-  const reemplazar = editingCvs.value.length > 0
-  if (reemplazar && !window.confirm('¿Reemplazar el CV de este perfil? El documento anterior será eliminado y las postulaciones vinculadas utilizarán el nuevo CV.')) return
-  uploading.value = true
-  try {
-    await postulanteService.uploadCv(selectedFile.value, undefined, auth.token ?? undefined, editing.value.id, reemplazar)
-    selectedFile.value = null
-    messageTone.value = 'success'
-    message.value = 'El PDF del CV se subió correctamente.'
-    await load()
-  } catch (error) {
-    messageTone.value = 'error'
-    message.value = userFacingError(error, 'subir el PDF del CV')
-    editorError.value = message.value
-  } finally {
-    uploading.value = false
-  }
+  if (!editing.value?.id || !selectedFile.value || uploading.value) return
+  const resultado = await sendCv(editing.value.id, selectedFile.value, undefined, REPLACE_CONFIRM, 'subir el PDF del CV')
+  if (resultado !== 'ok') return
+  selectedFile.value = null
+  messageTone.value = 'success'
+  message.value = 'El PDF del CV se subió correctamente.'
 }
 
 function addManualEntry(kind: 'experiences' | 'education') {
@@ -300,27 +342,21 @@ function buildManualCv() {
 }
 
 async function uploadManualCv() {
-  if (!editing.value || uploading.value) return
+  if (!editing.value?.id || uploading.value) return
   const file = buildManualCv()
   if (!file) {
     editorError.value = 'Completá al menos una sección del CV (resumen, experiencia, formación, habilidades, idiomas o referencias).'
     return
   }
-  const reemplazar = editingCvs.value.length > 0
-  if (reemplazar && !window.confirm('¿Reemplazar el CV de este perfil por el CV manual? El documento anterior será eliminado y las postulaciones vinculadas utilizarán el nuevo CV.')) return
-  uploading.value = true
-  editorError.value = ''
-  try {
-    await postulanteService.uploadCv(file, manualCv.summary || undefined, auth.token ?? undefined, editing.value.id, reemplazar)
-    messageTone.value = 'success'
-    message.value = 'El CV manual se generó y guardó correctamente.'
-    manualCvOpen.value = false
-    await load()
-  } catch (error) {
-    editorError.value = userFacingError(error, 'crear el PDF manual del CV')
-  } finally {
-    uploading.value = false
-  }
+  const resultado = await sendCv(
+    editing.value.id, file, manualCv.summary || undefined,
+    '¿Reemplazar el CV de este perfil por el CV manual? El documento anterior será eliminado y las postulaciones vinculadas utilizarán el nuevo CV.',
+    'crear el PDF manual del CV',
+  )
+  if (resultado !== 'ok') return
+  messageTone.value = 'success'
+  message.value = 'El CV manual se generó y guardó correctamente.'
+  manualCvOpen.value = false
 }
 
 async function deleteCv(cvId: number) {
@@ -412,10 +448,10 @@ onMounted(loadDisponibilidad)
     <div v-if="editing" class="modal" aria-modal="true" aria-labelledby="edit-profile-title">
       <div class="modal__backdrop" @click="editing = null"></div>
       <section class="modal__panel modal__panel--large">
-        <header class="modal__header"><h3 id="edit-profile-title" class="modal__header-subheading">Editar Perfil Profesional</h3><button type="button" class="modal__close" @click="editing = null">×</button></header>
+        <header class="modal__header"><h3 id="edit-profile-title" class="modal__header-subheading">{{ editing.id ? 'Editar perfil profesional' : 'Agregar perfil profesional' }}</h3><button type="button" class="modal__close" aria-label="Cerrar" @click="editing = null">×</button></header>
         <div class="modal__form-grid profile-editor">
           <label class="profile-editor__label">Nombre del perfil profesional *<input v-model="editing.nombre" class="profile-editor__input"></label>
-          <fieldset class="profile-editor__fieldset"><legend>Habilidades y áreas de interés</legend><div class="profile-card-postulante__skills"><button v-for="sector in sectors" :key="sector" class="profile-card-postulante__skills-button" type="button" :class="{ 'profile-card-postulante__skills-button--selected': editing.rubros.includes(sector) }" @click="toggleSector(sector)">{{ sector }}</button></div></fieldset>
+          <fieldset class="profile-editor__fieldset"><legend>Habilidades y áreas de interés</legend><p class="profile-editor__hint" aria-live="polite">Elegí hasta 4. Seleccionadas: {{ editing.rubros.length }} de 4.</p><div class="profile-card-postulante__skills"><button v-for="sector in sectors" :key="sector" class="profile-card-postulante__skills-button" type="button" :aria-pressed="editing.rubros.includes(sector)" :class="{ 'profile-card-postulante__skills-button--selected': editing.rubros.includes(sector) }" @click="toggleSector(sector)"><span v-if="editing.rubros.includes(sector)" aria-hidden="true">✓ </span>{{ sector }}</button></div></fieldset>
           <label class="profile-editor__label">Disponibilidad Horaria *<select v-model="editing.disponibilidadHoraria" class="profile-editor__select"><option value="FULL_TIME">Tiempo completo</option><option value="INDEFINIDO">Cualquier horario</option><option value="PART_TIME">Part-time</option></select></label>
           <label class="modal__checkbox profile-editor__label">
             <input v-model="editing.tieneVehiculo" class="modal__checkbox-input" type="checkbox">
@@ -429,9 +465,10 @@ onMounted(loadDisponibilidad)
             <span>{{ disponibilidad?.busquedaPausada ? 'Habilitar este perfil para cuando reanude mi búsqueda' : 'Perfil visible para socios en la bolsa de empleo' }}</span>
           </label>
           <AppAlert v-if="editorError">{{ editorError }}</AppAlert>
-          <section v-if="editing.id" class="profile-pdfs profile-pdfs--editor">
-            <h4 class="profile-pdfs__minor-heading">CV de este perfil</h4>
-            <p>Un único documento por perfil. Reemplazarlo actualiza también el CV de sus postulaciones vinculadas.</p>
+          <section class="profile-pdfs profile-pdfs--editor">
+            <h4 class="profile-pdfs__minor-heading">CV de este perfil{{ editing.id ? '' : ' (opcional)' }}</h4>
+            <p v-if="editing.id">Un único documento por perfil. Reemplazarlo actualiza también el CV de sus postulaciones vinculadas.</p>
+            <p v-else>Podés subir un PDF o crear el CV con el formulario. Se guarda junto con el perfil al tocar «Crear perfil».</p>
             <div v-for="cv in editingCvs" :key="cv.id" class="profile-pdfs__item">
               <span>{{ cv.nombreArchivo || 'CV del perfil' }}</span>
               <div class="profile-card-postulante__actions">
@@ -440,14 +477,15 @@ onMounted(loadDisponibilidad)
               </div>
             </div>
             <div class="profile-pdfs__upload">
-              <input type="file" accept=".pdf,application/pdf" :disabled="uploading" @change="onFileChange">
-              <AppButton :loading="uploading" :disabled="!selectedFile" @click="uploadCv">{{ editingCvs.length ? 'Reemplazar CV' : 'Subir CV' }}</AppButton>
+              <input type="file" accept=".pdf,application/pdf" aria-label="Archivo PDF del CV" :disabled="uploading" @change="onFileChange">
+              <AppButton v-if="editing.id" :loading="uploading" :disabled="!selectedFile" @click="uploadCv">{{ editingCvs.length ? 'Reemplazar CV' : 'Subir CV' }}</AppButton>
               <AppButton variant="secondary" :disabled="uploading" @click="manualCvOpen = !manualCvOpen"><Wrench :size="15" /> {{ editingCvs.length ? 'Reemplazar por CV manual' : 'Crear CV manual' }}</AppButton>
             </div>
-            <section v-if="manualCvOpen" class="profile-manual-cv"><p class="profile-manual-cv__text">Completá al menos una sección para generar el PDF. Las referencias son opcionales.</p><label class="profile-editor__label profile-manual-cv__label">Perfil profesional<textarea v-model="manualCv.summary" class="profile-editor__textarea profile-manual-cv__textarea" /></label><div class="profile-manual-cv__heading"><b>Experiencia laboral</b><button class="profile-manual-cv__heading-button" type="button" @click="addManualEntry('experiences')"><Plus :size="14" /> Agregar</button></div><div v-for="(entry, index) in manualCv.experiences" :key="`experience-${index}`" class="profile-manual-cv__entry"><input v-model="entry.role" class="profile-manual-cv__input" placeholder="Cargo"><input v-model="entry.company" class="profile-manual-cv__input" placeholder="Empresa"><input v-model="entry.from" class="profile-manual-cv__input" type="month"><input v-model="entry.to" class="profile-manual-cv__input" type="month"><textarea v-model="entry.detail" class="profile-editor__textarea profile-manual-cv__entry-textarea profile-manual-cv__textarea" placeholder="Tareas, responsabilidades y logros" /><button class="profile-manual-cv__entry-button" type="button" @click="removeEntry('experiences', index)"><Trash2 :size="14" /> Quitar</button></div><div class="profile-manual-cv__heading"><b>Formación académica</b><button class="profile-manual-cv__heading-button" type="button" @click="addManualEntry('education')"><Plus :size="14" /> Agregar</button></div><div v-for="(entry, index) in manualCv.education" :key="`education-${index}`" class="profile-manual-cv__entry"><input v-model="entry.degree" class="profile-manual-cv__input" placeholder="Título"><input v-model="entry.institution" class="profile-manual-cv__input" placeholder="Institución"><input v-model="entry.from" class="profile-manual-cv__input" type="month"><input v-model="entry.to" class="profile-manual-cv__input" type="month"><textarea v-model="entry.detail" class="profile-editor__textarea profile-manual-cv__entry-textarea profile-manual-cv__textarea" placeholder="Detalle de la formación" /><button class="profile-manual-cv__entry-button" type="button" @click="removeEntry('education', index)"><Trash2 :size="14" /> Quitar</button></div><label class="profile-editor__label profile-manual-cv__label">Habilidades técnicas<textarea v-model="manualCv.skills" class="profile-editor__textarea profile-manual-cv__textarea" /></label><label class="profile-editor__label profile-manual-cv__label">Idiomas<textarea v-model="manualCv.languages" class="profile-editor__textarea profile-manual-cv__textarea" placeholder="Ej: Inglés - Intermedio" /></label><label class="profile-editor__label profile-manual-cv__label">Cursos y certificaciones<textarea v-model="manualCv.certifications" class="profile-editor__textarea profile-manual-cv__textarea" /></label><div class="profile-manual-cv__heading"><b>Referencias laborales</b><button class="profile-manual-cv__heading-button" type="button" @click="addReference('workReferences')"><Plus :size="14" /> Agregar</button></div><div v-for="(reference, index) in manualCv.workReferences" :key="`work-${index}`" class="profile-manual-cv__entry"><input v-model="reference.name" class="profile-manual-cv__input" placeholder="Nombre"><input v-model="reference.role" class="profile-manual-cv__input" placeholder="Cargo / relación"><input v-model="reference.phone" class="profile-manual-cv__input" placeholder="Teléfono"><input v-model="reference.email" class="profile-manual-cv__input" placeholder="Correo"><button class="profile-manual-cv__entry-button" type="button" @click="removeReference('workReferences', index)"><Trash2 :size="14" /> Quitar</button></div><div class="profile-manual-cv__heading"><b>Referencias personales</b><button class="profile-manual-cv__heading-button" type="button" @click="addReference('personalReferences')"><Plus :size="14" /> Agregar</button></div><div v-for="(reference, index) in manualCv.personalReferences" :key="`personal-${index}`" class="profile-manual-cv__entry"><input v-model="reference.name" class="profile-manual-cv__input" placeholder="Nombre"><input v-model="reference.role" class="profile-manual-cv__input" placeholder="Relación"><input v-model="reference.phone" class="profile-manual-cv__input" placeholder="Teléfono"><input v-model="reference.email" class="profile-manual-cv__input" placeholder="Correo"><button class="profile-manual-cv__entry-button" type="button" @click="removeReference('personalReferences', index)"><Trash2 :size="14" /> Quitar</button></div><AppButton :loading="uploading" @click="uploadManualCv">Generar y subir PDF</AppButton></section>
+            <p v-if="selectedFile" class="profile-editor__hint">PDF elegido: {{ selectedFile.name }}{{ editing.id ? '' : ' (se sube al crear el perfil)' }}</p>
+            <section v-if="manualCvOpen" class="profile-manual-cv"><p class="profile-manual-cv__text">Completá al menos una sección para generar el PDF. Las referencias son opcionales.</p><label class="profile-editor__label profile-manual-cv__label">Perfil profesional<textarea v-model="manualCv.summary" class="profile-editor__textarea profile-manual-cv__textarea" /></label><div class="profile-manual-cv__heading"><b>Experiencia laboral</b><button class="profile-manual-cv__heading-button" type="button" @click="addManualEntry('experiences')"><Plus :size="14" /> Agregar</button></div><div v-for="(entry, index) in manualCv.experiences" :key="`experience-${index}`" class="profile-manual-cv__entry"><input v-model="entry.role" class="profile-manual-cv__input" placeholder="Cargo"><input v-model="entry.company" class="profile-manual-cv__input" placeholder="Empresa"><input v-model="entry.from" class="profile-manual-cv__input" type="month"><input v-model="entry.to" class="profile-manual-cv__input" type="month"><textarea v-model="entry.detail" class="profile-editor__textarea profile-manual-cv__entry-textarea profile-manual-cv__textarea" placeholder="Tareas, responsabilidades y logros" /><button class="profile-manual-cv__entry-button" type="button" @click="removeEntry('experiences', index)"><Trash2 :size="14" /> Quitar</button></div><div class="profile-manual-cv__heading"><b>Formación académica</b><button class="profile-manual-cv__heading-button" type="button" @click="addManualEntry('education')"><Plus :size="14" /> Agregar</button></div><div v-for="(entry, index) in manualCv.education" :key="`education-${index}`" class="profile-manual-cv__entry"><input v-model="entry.degree" class="profile-manual-cv__input" placeholder="Título"><input v-model="entry.institution" class="profile-manual-cv__input" placeholder="Institución"><input v-model="entry.from" class="profile-manual-cv__input" type="month"><input v-model="entry.to" class="profile-manual-cv__input" type="month"><textarea v-model="entry.detail" class="profile-editor__textarea profile-manual-cv__entry-textarea profile-manual-cv__textarea" placeholder="Detalle de la formación" /><button class="profile-manual-cv__entry-button" type="button" @click="removeEntry('education', index)"><Trash2 :size="14" /> Quitar</button></div><label class="profile-editor__label profile-manual-cv__label">Habilidades técnicas<textarea v-model="manualCv.skills" class="profile-editor__textarea profile-manual-cv__textarea" /></label><label class="profile-editor__label profile-manual-cv__label">Idiomas<textarea v-model="manualCv.languages" class="profile-editor__textarea profile-manual-cv__textarea" placeholder="Ej: Inglés - Intermedio" /></label><label class="profile-editor__label profile-manual-cv__label">Cursos y certificaciones<textarea v-model="manualCv.certifications" class="profile-editor__textarea profile-manual-cv__textarea" /></label><div class="profile-manual-cv__heading"><b>Referencias laborales</b><button class="profile-manual-cv__heading-button" type="button" @click="addReference('workReferences')"><Plus :size="14" /> Agregar</button></div><div v-for="(reference, index) in manualCv.workReferences" :key="`work-${index}`" class="profile-manual-cv__entry"><input v-model="reference.name" class="profile-manual-cv__input" placeholder="Nombre"><input v-model="reference.role" class="profile-manual-cv__input" placeholder="Cargo / relación"><input v-model="reference.phone" class="profile-manual-cv__input" placeholder="Teléfono"><input v-model="reference.email" class="profile-manual-cv__input" placeholder="Correo"><button class="profile-manual-cv__entry-button" type="button" @click="removeReference('workReferences', index)"><Trash2 :size="14" /> Quitar</button></div><div class="profile-manual-cv__heading"><b>Referencias personales</b><button class="profile-manual-cv__heading-button" type="button" @click="addReference('personalReferences')"><Plus :size="14" /> Agregar</button></div><div v-for="(reference, index) in manualCv.personalReferences" :key="`personal-${index}`" class="profile-manual-cv__entry"><input v-model="reference.name" class="profile-manual-cv__input" placeholder="Nombre"><input v-model="reference.role" class="profile-manual-cv__input" placeholder="Relación"><input v-model="reference.phone" class="profile-manual-cv__input" placeholder="Teléfono"><input v-model="reference.email" class="profile-manual-cv__input" placeholder="Correo"><button class="profile-manual-cv__entry-button" type="button" @click="removeReference('personalReferences', index)"><Trash2 :size="14" /> Quitar</button></div><AppButton v-if="editing.id" :loading="uploading" @click="uploadManualCv">Generar y subir PDF</AppButton></section>
           </section>
         </div>
-        <footer class="modal__actions"><AppButton class="modal__actions-app-button" variant="secondary" @click="editing = null">Cancelar</AppButton><AppButton class="modal__actions-app-button" :loading="saving" @click="saveProfile">Guardar cambios</AppButton></footer>
+        <footer class="modal__actions"><AppButton class="modal__actions-app-button" variant="secondary" @click="editing = null">Cancelar</AppButton><AppButton class="modal__actions-app-button" :loading="saving || uploading" @click="saveProfile">{{ editing.id ? 'Guardar cambios' : 'Crear perfil' }}</AppButton></footer>
       </section>
     </div>
   </PostulanteShell>
@@ -472,6 +510,7 @@ onMounted(loadDisponibilidad)
 .job-search-status__help, .job-search-status__confirmation { grid-column: 1 / -1; margin: 0; font-size: .875rem; line-height: 1.6; color: var(--t-fg-64736a); }
 .job-search-status__confirmation { color: var(--t-fg-087c42); }
 .job-search-status > :deep(.app-alert) { grid-column: 1 / -1; }
+.profile-editor__hint { margin: 4px 0 10px; font-size: .85rem; color: var(--t-fg-64736a); }
 @media (max-width: 700px) {
   .job-search-status { grid-template-columns: 1fr; padding: 20px; gap: 16px; }
   .job-search-status__control { justify-content: space-between; }

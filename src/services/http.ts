@@ -37,7 +37,8 @@ function readSessionToken(): string | null {
   }
 }
 
-export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+// Envía el request con el token de sesión y convierte las respuestas de error en ApiRequestError.
+async function send(path: string, options: RequestInit): Promise<Response> {
   // Token de sesion vigente al momento del request (puede ser sobreescrito por options.headers).
   const token = readSessionToken()
   const isFormData = options.body instanceof FormData
@@ -60,10 +61,21 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     }
     throw new ApiRequestError(response.status, path, payload, detail)
   }
+  return response
+}
+
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await send(path, options)
 
   if (response.status === 204) {
     return undefined as T
   }
 
   return response.json() as Promise<T>
+}
+
+/** Igual que request, pero devuelve el cuerpo binario (por ejemplo, un PDF). */
+export async function requestBlob(path: string, options: RequestInit = {}): Promise<Blob> {
+  const response = await send(path, options)
+  return response.blob()
 }

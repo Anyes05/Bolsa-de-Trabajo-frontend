@@ -1,4 +1,4 @@
-import { request } from './http'
+import { request, requestBlob } from './http'
 import type { CvDownloadResponse, CvResponse, DisponibilidadLaboral, PersonalProfile, ProfessionalProfile } from './types'
 
 function authHeaders(authToken?: string) {
@@ -104,6 +104,13 @@ export const postulanteService = {
 
   downloadCv(cvId: number, authToken?: string) {
     return request<CvDownloadResponse>(`/postulante/cvs/${cvId}/download`, {
+      headers: authHeaders(authToken),
+    })
+  },
+
+  /** PDF del CV propio, servido por el backend desde el mismo dominio (para la vista previa). */
+  cvArchivo(cvId: number, authToken?: string) {
+    return requestBlob(`/postulante/cvs/${cvId}/archivo`, {
       headers: authHeaders(authToken),
     })
   },

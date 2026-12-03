@@ -285,25 +285,34 @@ describe('mis perfiles profesionales', () => {
       const wrapper = await montar()
       await boton(wrapper, 'Agregar perfil profesional').trigger('click')
       expect(modal(wrapper).exists()).toBe(true)
-      // Un perfil nuevo todavía no tiene sección de CV.
-      expect(modal(wrapper).find('.profile-pdfs--editor').exists()).toBe(false)
+      expect(modal(wrapper).find('#edit-profile-title').text()).toBe('Agregar perfil profesional')
+      // El perfil nuevo también ofrece el CV (opcional), pero se sube recién al crear el perfil.
+      expect(modal(wrapper).find('.profile-pdfs--editor').text()).toContain('CV de este perfil (opcional)')
+      expect(boton(modal(wrapper), 'Subir CV')).toBeUndefined()
 
       await modal(wrapper).find('.profile-editor__input').setValue('Vendedor')
       const rubros = modal(wrapper).findAll('.profile-card-postulante__skills-button')
+      expect(modal(wrapper).find('.profile-editor__hint').text()).toBe('Elegí hasta 4. Seleccionadas: 0 de 4.')
       for (const rubro of rubros.slice(0, 4)) await rubro.trigger('click')
+      // El rubro elegido queda marcado (clase, tilde y aria-pressed) y se cuenta.
+      expect(rubros[0].attributes('aria-pressed')).toBe('true')
+      expect(rubros[0].text()).toBe('✓ Ventas')
+      expect(rubros[4].attributes('aria-pressed')).toBe('false')
+      expect(modal(wrapper).find('.profile-editor__hint').text()).toBe('Elegí hasta 4. Seleccionadas: 4 de 4.')
       await rubros[4].trigger('click')
       expect(modal(wrapper).text()).toContain('Puedes seleccionar un máximo de 4 rubros para este perfil.')
       // Quitar uno libera el cupo y borra el aviso.
       await rubros[0].trigger('click')
       expect(modal(wrapper).text()).not.toContain('máximo de 4 rubros')
       expect(rubros[0].classes()).not.toContain('profile-card-postulante__skills-button--selected')
+      expect(rubros[0].text()).toBe('Ventas')
       expect(rubros[1].classes()).toContain('profile-card-postulante__skills-button--selected')
 
       await modal(wrapper).find('select').setValue('PART_TIME')
       const casillas = modal(wrapper).findAll('input[type="checkbox"]')
       await casillas[0].setValue(true)
       await casillas[1].setValue(false)
-      await boton(modal(wrapper), 'Guardar cambios').trigger('click')
+      await boton(modal(wrapper), 'Crear perfil').trigger('click')
       await flushPromises()
 
       expect(postulanteService.createProfile).toHaveBeenCalledWith(expect.objectContaining({
@@ -344,7 +353,7 @@ describe('mis perfiles profesionales', () => {
       vi.mocked(postulanteService.createProfile).mockRejectedValue(new Error('Nombre repetido'))
       const wrapper = await montar()
       await boton(wrapper, 'Agregar perfil profesional').trigger('click')
-      await boton(modal(wrapper), 'Guardar cambios').trigger('click')
+      await boton(modal(wrapper), 'Crear perfil').trigger('click')
       await flushPromises()
       expect(postulanteService.createProfile).toHaveBeenCalledWith(expect.any(Object), undefined)
       expect(alertaPrincipal(wrapper).text()).toContain('Nombre repetido')
@@ -700,9 +709,151 @@ describe('mis perfiles profesionales', () => {
     })
   })
 
+  describe('CV junto con el alta o la edición del perfil', () => {
+    async function elegirArchivo(wrapper: VueWrapper, archivo: File) {
+      const input = modal(wrapper).find('input[type="file"]')
+      Object.defineProperty(input.element, 'files', { value: [archivo], configurable: true })
+      await input.trigger('change')
+    }
+
+    const pdfValido = () => new File(['%PDF'], 'mi-cv.pdf', { type: 'application/pdf' })
+
+    async function nuevoPerfil(wrapper: VueWrapper) {
+      await boton(wrapper, 'Agregar perfil profesional').trigger('click')
+      await modal(wrapper).find('.profile-editor__input').setValue('Cajera')
+      await modal(wrapper).findAll('.profile-card-postulante__skills-button')[0].trigger('click')
+    }
+
+    it('crea el perfil y después le sube el PDF elegido', async () => {
+      vi.mocked(postulanteService.createProfile).mockImplementation(async (p) => ({ ...p, id: 9 }))
+      vi.mocked(postulanteService.uploadCv).mockResolvedValue(cv(20, 9) as never)
+      const wrapper = await montar()
+      await nuevoPerfil(wrapper)
+      const archivo = pdfValido()
+      await elegirArchivo(wrapper, archivo)
+      expect(modal(wrapper).text()).toContain('PDF elegido: mi-cv.pdf (se sube al crear el perfil)')
+
+      vi.mocked(postulanteService.listProfiles).mockResolvedValue([perfil(9, { nombre: 'Cajera', rubros: ['Ventas'] })])
+      vi.mocked(postulanteService.listCvs).mockResolvedValue([cv(20, 9)])
+      await boton(modal(wrapper), 'Crear perfil').trigger('click')
+      await flushPromises()
+
+      expect(postulanteService.createProfile).toHaveBeenCalledWith(expect.objectContaining({ nombre: 'Cajera', rubros: ['Ventas'] }), 'tok')
+      // Al ser un perfil recién creado no hay CV previo: no pide confirmación ni reemplaza.
+      expect(confirmar).not.toHaveBeenCalled()
+      expect(postulanteService.uploadCv).toHaveBeenCalledWith(archivo, undefined, 'tok', 9, false)
+      expect(modal(wrapper).exists()).toBe(false)
+      expect(alertaPrincipal(wrapper).text()).toContain('El perfil profesional y su CV se crearon correctamente.')
+      expect(tarjetas(wrapper)[0].text()).toContain('cv-20.pdf')
+    })
+
+    it('crea el perfil con un CV manual armado en el mismo formulario', async () => {
+      vi.mocked(postulanteService.createProfile).mockImplementation(async (p) => ({ ...p, id: 9 }))
+      vi.mocked(postulanteService.uploadCv).mockResolvedValue(cv(20, 9) as never)
+      const wrapper = await montar()
+      await nuevoPerfil(wrapper)
+      await boton(modal(wrapper), 'Crear CV manual').trigger('click')
+      // En el alta no hay botón propio: el PDF se genera al crear el perfil.
+      expect(boton(modal(wrapper), 'Generar y subir PDF')).toBeUndefined()
+      await modal(wrapper).find('.profile-manual-cv textarea').setValue('Cajera con experiencia')
+      await boton(modal(wrapper), 'Crear perfil').trigger('click')
+      await flushPromises()
+
+      expect(postulanteService.uploadCv).toHaveBeenCalledWith(expect.any(File), 'Cajera con experiencia', 'tok', 9, false)
+      expect(vi.mocked(postulanteService.uploadCv).mock.calls[0][0].name).toBe('cv-manual.pdf')
+      expect(alertaPrincipal(wrapper).text()).toContain('El perfil profesional y su CV se crearon correctamente.')
+    })
+
+    it('un CV manual sin resumen se sube sin resumen', async () => {
+      vi.mocked(postulanteService.createProfile).mockImplementation(async (p) => ({ ...p, id: 9 }))
+      vi.mocked(postulanteService.uploadCv).mockResolvedValue(cv(20, 9) as never)
+      const wrapper = await montar()
+      await nuevoPerfil(wrapper)
+      await boton(modal(wrapper), 'Crear CV manual').trigger('click')
+      const textos = modal(wrapper).findAll('.profile-manual-cv textarea')
+      await textos[textos.length - 3].setValue('Excel')
+      await boton(modal(wrapper), 'Crear perfil').trigger('click')
+      await flushPromises()
+      expect(postulanteService.uploadCv).toHaveBeenCalledWith(expect.any(File), undefined, 'tok', 9, false)
+    })
+
+    it('con el formulario manual abierto pero vacío crea el perfil sin CV', async () => {
+      vi.mocked(postulanteService.createProfile).mockImplementation(async (p) => ({ ...p, id: 9 }))
+      const wrapper = await montar()
+      await nuevoPerfil(wrapper)
+      await boton(modal(wrapper), 'Crear CV manual').trigger('click')
+      await boton(modal(wrapper), 'Crear perfil').trigger('click')
+      await flushPromises()
+      expect(postulanteService.uploadCv).not.toHaveBeenCalled()
+      expect(alertaPrincipal(wrapper).text()).toContain('El perfil profesional se creó correctamente.')
+    })
+
+    it('si el perfil se crea pero el CV falla, deja el editor abierto sobre el perfil creado para reintentar', async () => {
+      vi.mocked(postulanteService.createProfile).mockImplementation(async (p) => ({ ...p, id: 9 }))
+      vi.mocked(postulanteService.uploadCv).mockRejectedValueOnce(new Error('S3 no disponible'))
+      const wrapper = await montar()
+      await nuevoPerfil(wrapper)
+      await elegirArchivo(wrapper, pdfValido())
+      await boton(modal(wrapper), 'Crear perfil').trigger('click')
+      await flushPromises()
+
+      expect(tarjetas(wrapper)).toHaveLength(1)
+      expect(alertaPrincipal(wrapper).text()).toContain('El perfil se creó, pero no se pudo subir el CV: S3 no disponible')
+      expect(modal(wrapper).find('.app-alert').text()).toContain('no se pudo subir el CV')
+      // El editor queda en modo edición del perfil ya creado, con el PDF todavía elegido.
+      expect(modal(wrapper).find('#edit-profile-title').text()).toBe('Editar perfil profesional')
+      vi.mocked(postulanteService.uploadCv).mockResolvedValueOnce(cv(20, 9) as never)
+      await boton(modal(wrapper), 'Subir CV').trigger('click')
+      await flushPromises()
+      expect(postulanteService.uploadCv).toHaveBeenLastCalledWith(expect.any(File), undefined, 'tok', 9, false)
+      expect(postulanteService.createProfile).toHaveBeenCalledTimes(1)
+      expect(alertaPrincipal(wrapper).text()).toContain('El PDF del CV se subió correctamente.')
+    })
+
+    it('al guardar una edición sube el PDF elegido y confirma si reemplaza uno existente', async () => {
+      vi.mocked(postulanteService.listProfiles).mockResolvedValue([perfil(1)])
+      vi.mocked(postulanteService.listCvs).mockResolvedValue([cv(10, 1)])
+      vi.mocked(postulanteService.updateProfile).mockImplementation(async (p) => p)
+      vi.mocked(postulanteService.uploadCv).mockResolvedValue(cv(11, 1) as never)
+      const wrapper = await montar()
+
+      // Si cancela el reemplazo, se guardan los datos y se mantiene el CV anterior.
+      await boton(tarjetas(wrapper)[0], 'Editar').trigger('click')
+      await elegirArchivo(wrapper, pdfValido())
+      confirmar.mockReturnValueOnce(false)
+      await boton(modal(wrapper), 'Guardar cambios').trigger('click')
+      await flushPromises()
+      expect(postulanteService.updateProfile).toHaveBeenCalledTimes(1)
+      expect(postulanteService.uploadCv).not.toHaveBeenCalled()
+      expect(modal(wrapper).exists()).toBe(false)
+      expect(alertaPrincipal(wrapper).text()).toContain('Se mantuvo el CV anterior.')
+
+      // Si confirma, reemplaza el CV.
+      await boton(tarjetas(wrapper)[0], 'Editar').trigger('click')
+      await elegirArchivo(wrapper, pdfValido())
+      await boton(modal(wrapper), 'Guardar cambios').trigger('click')
+      await flushPromises()
+      expect(postulanteService.uploadCv).toHaveBeenCalledWith(expect.any(File), undefined, 'tok', 1, true)
+      expect(alertaPrincipal(wrapper).text()).toContain('El perfil profesional y su CV se actualizaron correctamente.')
+    })
+
+    it('si en una edición falla el CV avisa que los datos sí se guardaron', async () => {
+      vi.mocked(postulanteService.listProfiles).mockResolvedValue([perfil(1)])
+      vi.mocked(postulanteService.updateProfile).mockImplementation(async (p) => p)
+      vi.mocked(postulanteService.uploadCv).mockRejectedValue(new Error('PDF dañado'))
+      const wrapper = await montar()
+      await boton(tarjetas(wrapper)[0], 'Editar').trigger('click')
+      await elegirArchivo(wrapper, pdfValido())
+      await boton(modal(wrapper), 'Guardar cambios').trigger('click')
+      await flushPromises()
+      expect(alertaPrincipal(wrapper).text()).toContain('Los datos del perfil se guardaron, pero no se pudo subir el CV: PDF dañado')
+      expect(modal(wrapper).exists()).toBe(true)
+    })
+  })
+
   describe('estados defensivos', () => {
     type Estado = {
-      disponibilidad: unknown; editing: unknown; selectedFile: unknown; editingCvs: unknown[]
+      disponibilidad: unknown; editing: unknown; selectedFile: unknown; editingCvs: unknown[]; saving: boolean
       toggleDisponibilidad: () => Promise<void>; toggleSector: (sector: string) => void
       saveProfile: () => Promise<void>; uploadCv: () => Promise<void>; uploadManualCv: () => Promise<void>
     }
@@ -718,6 +869,14 @@ describe('mis perfiles profesionales', () => {
       await vm.uploadCv()
       await vm.uploadManualCv()
       expect(vm.editingCvs).toEqual([])
+      // Un perfil todavía sin crear no sube CV por los botones propios (se sube al crear el perfil).
+      vm.editing = perfil(0)
+      vm.selectedFile = new File(['%PDF'], 'cv.pdf', { type: 'application/pdf' })
+      await vm.uploadCv()
+      await vm.uploadManualCv()
+      // Mientras guarda no se puede volver a guardar.
+      vm.saving = true
+      await vm.saveProfile()
       expect(postulanteService.updateDisponibilidadLaboral).not.toHaveBeenCalled()
       expect(postulanteService.createProfile).not.toHaveBeenCalled()
       expect(postulanteService.updateProfile).not.toHaveBeenCalled()

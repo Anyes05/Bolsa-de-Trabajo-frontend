@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { request } from './http'
+import { request, requestBlob } from './http'
 import { postulanteService } from './postulanteService'
 import type { PersonalProfile, ProfessionalProfile } from './types'
 
-vi.mock('./http', () => ({ request: vi.fn() }))
+vi.mock('./http', () => ({ request: vi.fn(), requestBlob: vi.fn() }))
 
 describe('applicant profile API service', () => {
   beforeEach(() => vi.mocked(request).mockReset())
@@ -24,6 +24,17 @@ describe('applicant profile API service', () => {
       body: JSON.stringify({ busquedaPausada: true }),
       headers: { Authorization: 'Bearer token-2' },
     })
+  })
+
+  it('pide el PDF de un CV propio como archivo, con o sin token explícito', async () => {
+    const pdf = new Blob(['%PDF'], { type: 'application/pdf' })
+    vi.mocked(requestBlob).mockResolvedValue(pdf)
+
+    await expect(postulanteService.cvArchivo(17, 'token')).resolves.toBe(pdf)
+    await postulanteService.cvArchivo(18)
+
+    expect(requestBlob).toHaveBeenNthCalledWith(1, '/postulante/cvs/17/archivo', { headers: { Authorization: 'Bearer token' } })
+    expect(requestBlob).toHaveBeenNthCalledWith(2, '/postulante/cvs/18/archivo', { headers: undefined })
   })
 
   it('lists, deletes and downloads applicant CVs', async () => {

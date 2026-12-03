@@ -6391,6 +6391,26 @@ body {
   color: var(--t-fg-365847);
 }
 
+/* Rubros elegibles del editor de perfil: la regla anterior les quita el color de "seleccionado"
+   por especificidad, así que el estado elegido se marca acá con la misma prioridad. */
+#app .profile-card-postulante__skills button.profile-card-postulante__skills-button {
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+#app .profile-card-postulante__skills button.profile-card-postulante__skills-button:hover {
+  border-color: var(--t-line-078844);
+}
+#app .profile-card-postulante__skills button.profile-card-postulante__skills-button:focus-visible {
+  outline: 2px solid var(--t-line-078844);
+  outline-offset: 2px;
+}
+#app .profile-card-postulante__skills button.profile-card-postulante__skills-button--selected {
+  background: var(--t-bg-078844);
+  border-color: var(--t-line-078844);
+  color: var(--t-fg-ffffff);
+}
+
 /* Tablas */
 #app :is(.cash-table, .company-table, .admin-table, .socio-directory__table) {
   border-collapse: separate;

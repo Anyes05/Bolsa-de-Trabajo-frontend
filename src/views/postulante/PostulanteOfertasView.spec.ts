@@ -13,7 +13,7 @@ vi.mock('../../services/applicantOfferService', () => ({
   applicantOfferService: { list: vi.fn(), listRubros: vi.fn(), listApplications: vi.fn(), apply: vi.fn() },
 }))
 vi.mock('../../services/postulanteService', () => ({
-  postulanteService: { listProfiles: vi.fn(), listCvs: vi.fn() },
+  postulanteService: { listProfiles: vi.fn(), listCvs: vi.fn(), cvArchivo: vi.fn(), downloadCv: vi.fn() },
 }))
 
 const ShellStub = defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) })

@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import AppAlert from '../../components/AppAlert.vue'
 import AppButton from '../../components/AppButton.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
+import CvPreview from '../../components/postulante/CvPreview.vue'
 import PostulanteShell from '../../components/postulante/PostulanteShell.vue'
 import { useServerList } from '../../composables/useServerList'
 import { applicantOfferService } from '../../services/applicantOfferService'
@@ -192,7 +193,7 @@ onMounted(load)
       <div v-else class="postulante-offers__list">
         <article v-for="application in applications" :key="application.id" class="application-card">
           <header class="application-card__header">
-            <div class="application-card__icon application-card__header-box" aria-hidden="true">▦</div>
+            <CvPreview :cv-id="application.cvId" :nombre="application.cvNombre" />
             <div class="application-card__header-box">
               <h2 class="application-card__title application-card__header-heading">{{ application.ofertaTitulo }}</h2>
               <p class="application-card__company application-card__header-text">{{ application.socioNombre }} · {{ application.rubro }}</p>
