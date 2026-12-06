@@ -161,12 +161,30 @@ const historyMovements = computed(() => {
     .reverse()
 })
 
+/** Recurrentes mensuales (pestaña "Reintegros recurrentes"). */
+const programmedRecurring = computed(() => programmed.value.filter((entry) => !entry.unico))
+/** Cargos únicos que se emiten con la próxima facturación (mes vencido). */
+const programmedPending = computed(() => programmed.value.filter((entry) => entry.unico))
+
+/** Mes (YYYY-MM) de la próxima facturación: el 1° del mes siguiente al actual. */
+const nextBillingLabel = computed(() => {
+  const today = new Date()
+  const next = new Date(today.getFullYear(), today.getMonth() + 1, 1)
+  return next.toLocaleDateString('es-UY', { day: 'numeric', month: 'long' })
+})
+
 const chargeTotals = computed(() => {
   const today = new Date()
   const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
   const history = chargeHistory.value?.movimientos ?? []
+  // Mes vencido: el período a cobrar es el último facturado (la cuota del mes anterior se
+  // emite el 1° de este mes, con sus reintegros), no el mes calendario en curso.
+  const billedMonth = history
+    .filter((entry) => entry.tipo !== 'PAGO')
+    .map((entry) => entry.fecha.slice(0, 7))
+    .reduce((latest, month) => (month > latest ? month : latest), '') || currentMonth
   const entries = history
-    .filter((entry) => entry.fecha.slice(0, 7) === currentMonth)
+    .filter((entry) => entry.fecha.slice(0, 7) === billedMonth)
   const pendingCents = (type: 'CUOTA' | 'REINTEGRO') => entries
     .filter((entry) => entry.tipo === type)
     .reduce((sum, entry) => sum + Math.round(entry.pendiente * 100), 0)
@@ -175,7 +193,7 @@ const chargeTotals = computed(() => {
   return {
     cuotaEmitida: entries.some((entry) => entry.tipo === 'CUOTA'),
     cuotaAnteriorPaga: history.some((entry) => entry.tipo === 'CUOTA'
-      && entry.fecha.slice(0, 7) < currentMonth && entry.pendiente === 0),
+      && entry.fecha.slice(0, 7) < billedMonth && entry.pendiente === 0),
     tieneReintegros: entries.some((entry) => entry.tipo === 'REINTEGRO'),
     cuotas: cuotaCents / 100,
     reintegros: reintegroCents / 100,
@@ -365,8 +383,8 @@ async function saveExpense() {
     await loadResumen()
     await openExpense(account)
     expenseSuccess.value = recurrente
-      ? 'Reintegro recurrente registrado. Quedó guardado el tipo recurrente y se cobrará también los meses siguientes.'
-      : 'Reintegro puntual registrado. Quedó guardado el tipo puntual (solo este cargo).'
+      ? `Reintegro recurrente registrado. Se factura a mes vencido: el ${nextBillingLabel.value} junto a la cuota, y después todos los meses. Recién ahí aparece en el historial.`
+      : `Reintegro puntual registrado. Se factura una sola vez a mes vencido: el ${nextBillingLabel.value} junto a la cuota. Recién ahí aparece en el historial.`
   } catch (exception) {
     expenseError.value = userFacingError(exception, 'registrar el reintegro')
   } finally {
@@ -387,7 +405,8 @@ async function saveProgrammed(entry: ReintegroProgramado) {
     const saved = await cajaService.actualizarProgramado(expenseCompany.value.socioId, entry)
     programmed.value = programmed.value.map((item) => item.id === saved.id ? saved : item)
     programmedEditing.value = null
-    expenseSuccess.value = 'Configuración guardada. Los cambios se aplicarán desde el próximo mes; el cargo de este mes y los anteriores se conservan.'
+    expenseSuccess.value = 'Configuración guardada. Los cambios se aplicarán desde el próximo mes; el cargo de este mes se factura con los valores anteriores y los cargos ya emitidos no cambian.'
+    void refreshProgrammed()
   } catch (exception) {
     expenseError.value = userFacingError(exception, 'guardar la configuración')
   } finally {
@@ -427,11 +446,31 @@ async function deleteProgrammed(entry: ReintegroProgramado) {
     await cajaService.eliminarProgramado(expenseCompany.value.socioId, entry.id)
     programmed.value = programmed.value.filter((item) => item.id !== entry.id)
     programmedToDelete.value = null
-    expenseSuccess.value = 'Reintegro recurrente eliminado. No se generarán nuevos cargos; el cargo de este mes y los anteriores se conservan.'
+    expenseSuccess.value = entry.unico
+      ? 'Reintegro pendiente cancelado. No se facturará.'
+      : 'Reintegro recurrente eliminado. No se generarán nuevos cargos; el cargo de este mes se factura igual con la próxima cuota y los anteriores se conservan.'
+    if (!entry.unico) void refreshProgrammed()
   } catch (exception) {
-    expenseError.value = userFacingError(exception, 'eliminar el reintegro recurrente')
+    expenseError.value = userFacingError(exception, entry.unico ? 'cancelar el reintegro pendiente' : 'eliminar el reintegro recurrente')
   } finally {
     expenseBusy.value = false
+  }
+}
+
+/**
+ * Al cambiar o borrar un recurrente, el servidor deja el cargo del mes como pendiente de
+ * facturar: se relee la lista sin bloquear ni mostrar error si falla (los datos locales siguen válidos).
+ */
+async function refreshProgrammed() {
+  const company = expenseCompany.value
+  if (!company) return
+  try {
+    const history = await cajaService.getHistorial(company.socioId)
+    if (expenseCompany.value?.socioId === company.socioId && history?.reintegrosProgramados) {
+      programmed.value = history.reintegrosProgramados.map(item => ({ ...item }))
+    }
+  } catch {
+    // Se conserva la lista local.
   }
 }
 
@@ -505,7 +544,7 @@ function paymentLabel(method: MetodoPago | null) {
     </section>
 
     <AppAlert v-if="error">{{ error }}</AppAlert>
-    <p v-else-if="busy && !companies.length" class="company-empty">Cargando control de caja...</p>
+    <p v-else-if="busy && !companies.length" class="loading-indicator company-empty" role="status">Cargando control de caja...</p>
     <p v-else-if="!companies.length" class="company-empty">No hay socios para mostrar.</p>
     <section v-else class="cash-table-card" :aria-busy="busy">
       <div class="cash-table-wrap">
@@ -599,7 +638,7 @@ function paymentLabel(method: MetodoPago | null) {
                 <span class="excel-company__name"><strong class="excel-company__name-value">{{ company.razonSocial }}</strong><small class="excel-company__name-note excel-company__note">{{ rutCedula(company) }}</small></span>
                 <span class="cash-status" :class="`cash-status--${estadoMorosidadTone(company.estadoMorosidad)}`"><i class="cash-status__dot" />{{ estadoMorosidadLabel[company.estadoMorosidad] }}</span>
               </label>
-              <p v-if="exportLoading" class="excel-empty" role="status">Buscando socios...</p>
+              <p v-if="exportLoading" class="loading-indicator excel-empty" role="status">Buscando socios...</p>
               <p v-else-if="!exportCandidates.length" class="excel-empty">No hay socios que coincidan con los estados y la búsqueda.</p>
             </div>
           </fieldset>
@@ -610,7 +649,7 @@ function paymentLabel(method: MetodoPago | null) {
           <span class="excel-footer__count" role="status">{{ exportCompanies.length }} socios seleccionados</span>
           <div class="excel-footer__box">
             <button class="cash-history cash-modal__footer-button cash-modal__footer-cash-history excel-footer__cash-history excel-footer__button" type="button" :disabled="exporting" @click="closeExcelExport">Cancelar</button>
-            <button class="cash-modal__confirm cash-modal__footer-button excel-footer__button excel-footer__cash-modal-confirm" type="button" :disabled="exporting || exportLoading || !exportCompanies.length || !!exportRangeError" @click="downloadExcel"><Download :size="16" /> {{ exporting ? 'Generando...' : 'Descargar Excel' }}</button>
+            <button class="cash-modal__confirm cash-modal__footer-button excel-footer__button excel-footer__cash-modal-confirm" type="button" :disabled="exporting || exportLoading || !exportCompanies.length || !!exportRangeError" :aria-busy="exporting || undefined" @click="downloadExcel"><Download :size="16" /> {{ exporting ? 'Generando...' : 'Descargar Excel' }}</button>
           </div>
         </footer>
       </section>
@@ -620,14 +659,14 @@ function paymentLabel(method: MetodoPago | null) {
       <section class="cash-modal" role="dialog" aria-modal="true" aria-labelledby="cash-modal-title">
         <header class="cash-modal__header"><div><h2 id="cash-modal-title" class="cash-modal__header-heading">Registrar Cobro</h2><p class="cash-modal__header-text">{{ selectedCompany.razonSocial }}</p></div><button class="cash-modal__header-button" type="button" aria-label="Cerrar" :disabled="chargeBusy || chargeLoading" @click="closeCharge"><X :size="18" /></button></header>
         <div class="cash-modal__body">
-          <p v-if="chargeLoading" role="status">Cargando estado de cuenta...</p>
+          <p v-if="chargeLoading" role="status" class="loading-indicator">Cargando estado de cuenta...</p>
           <template v-if="chargeHistory?.estadoMorosidad === 'INACTIVO'">
             <AppAlert tone="info">Este cobro se aplica a la deuda pendiente. El socio seguirá inactivo y no se reanudará su suscripción.</AppAlert>
             <dl class="account-summary"><div class="account-summary__box"><dt class="account-summary__term">Deuda pendiente total</dt><dd class="account-summary__value">{{ formatMoney(Math.max(0, chargeHistory.saldo)) }}</dd></div></dl>
           </template>
           <dl v-else-if="chargeHistory" class="account-summary">
             <div class="account-summary__box">
-              <dt class="account-summary__term">Reintegro de este mes</dt>
+              <dt class="account-summary__term">Reintegros del período</dt>
               <dd class="account-summary__value">{{ !chargeTotals.tieneReintegros ? 'Sin reintegros' : chargeTotals.reintegros === 0 ? 'Pagado' : formatMoney(chargeTotals.reintegros) }}</dd>
             </div>
             <div class="account-summary__box">
@@ -658,7 +697,7 @@ function paymentLabel(method: MetodoPago | null) {
           <dl class="cash-receipt-detail"><div class="cash-receipt-detail__box"><dt class="cash-receipt-detail__term">Socio N°</dt><dd class="cash-receipt-detail__value">#S{{ String(selectedCompany.socioId).padStart(3, '0') }}</dd></div><div class="cash-receipt-detail__box"><dt class="cash-receipt-detail__term">RUT / Cédula</dt><dd class="cash-receipt-detail__value">{{ rutCedula(selectedCompany) }}</dd></div></dl>
           <AppAlert v-if="chargeError">{{ chargeError }}</AppAlert>
         </div>
-        <footer class="cash-modal__footer"><button class="cash-history cash-modal__footer-button cash-modal__footer-cash-history" type="button" :disabled="chargeBusy || chargeLoading" @click="closeCharge">Cancelar</button><button class="cash-modal__confirm cash-modal__footer-button" type="button" :disabled="!canCharge || chargeBusy" @click="confirmCharge">{{ chargeBusy ? 'Registrando...' : 'Confirmar Cobro' }}</button></footer>
+        <footer class="cash-modal__footer"><button class="cash-history cash-modal__footer-button cash-modal__footer-cash-history" type="button" :disabled="chargeBusy || chargeLoading" @click="closeCharge">Cancelar</button><button class="cash-modal__confirm cash-modal__footer-button" type="button" :disabled="!canCharge || chargeBusy" :aria-busy="chargeBusy || undefined" @click="confirmCharge">{{ chargeBusy ? 'Registrando...' : 'Confirmar Cobro' }}</button></footer>
       </section>
     </div>
 
@@ -666,7 +705,7 @@ function paymentLabel(method: MetodoPago | null) {
       <section class="history-modal" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
         <header class="history-modal__header"><div><p class="history-modal__header-text">BITACORA DE MOVIMIENTOS</p><h2 id="history-modal-title" class="history-modal__header-heading">{{ selectedHistory?.razonSocial || 'Historial' }}</h2><span class="history-modal__header-document">{{ selectedHistory ? rutCedula(selectedHistory) : '-' }} - {{ selectedHistory?.nombreRubro || 'Sin rubro' }}</span></div><button class="history-modal__header-button" type="button" aria-label="Cerrar" @click="closeHistory"><X :size="18" /></button></header>
         <AppAlert v-if="historyError">{{ historyError }}</AppAlert>
-        <p v-else-if="historyBusy" class="company-empty">Cargando historial...</p>
+        <p v-else-if="historyBusy" class="loading-indicator company-empty" role="status">Cargando historial...</p>
         <template v-else-if="selectedHistory">
           <div class="history-summary">
             <div class="history-summary__box"><span class="history-summary__label">Saldo actual</span><strong class="history-summary__value" :class="selectedHistory.saldo < 0 ? 'account-credit' : 'account-debt'">{{ balanceLabel(selectedHistory.saldo) }}</strong></div>
@@ -777,9 +816,48 @@ function paymentLabel(method: MetodoPago | null) {
               Tipo a guardar:
               <strong class="expense-type-hint__type">{{ expenseRecurring ? 'Recurrente' : 'Puntual' }}</strong>
               — {{ expenseRecurring
-                ? 'se crea el cargo de este mes y queda programado para los siguientes.'
-                : 'solo se crea el cargo de este mes.' }}
+                ? `se factura el ${nextBillingLabel} con la cuota (mes vencido) y queda programado para los siguientes.`
+                : `se factura una sola vez, el ${nextBillingLabel} con la cuota (mes vencido).` }}
             </p>
+            <p class="expense-programmed__notice" role="note">
+              <AlertCircle class="expense-programmed__notice-icon" :size="16" aria-hidden="true" />
+              <span>Los reintegros se cobran a mes vencido: no se cargan en la cuenta al registrarlos, sino con la facturación del mes próximo, junto a la cuota. Recién ahí aparecen en el historial.</span>
+            </p>
+            <section v-if="programmedPending.length" class="expense-pending" aria-labelledby="expense-pending-title">
+              <h3 id="expense-pending-title" class="expense-programmed__subheading">
+                Pendientes de facturar
+                <span class="expense-programmed__count">Se facturan el {{ nextBillingLabel }}</span>
+              </h3>
+              <article v-for="entry in programmedPending" :key="entry.id" class="expense-programmed__entry expense-pending__entry">
+                <div class="expense-programmed__header">
+                  <div class="expense-programmed__detail">
+                    <strong class="expense-programmed__detail-title">{{ entry.concepto }}</strong>
+                    <span>{{ formatMoney(entry.monto) }} · {{ entry.tipo === 'RECURRENTE' ? 'Cargo del mes de un recurrente' : 'Puntual' }}</span>
+                  </div>
+                  <div class="expense-programmed__actions">
+                    <button
+                      class="expense-programmed__delete expense-programmed__button"
+                      type="button"
+                      :disabled="expenseBusy"
+                      :aria-label="`Cancelar ${entry.concepto}`"
+                      title="Cancelar reintegro pendiente"
+                      @click="requestProgrammedDeletion(entry)"
+                    >
+                      <Trash2 :size="16" />
+                    </button>
+                  </div>
+                </div>
+                <div v-if="programmedToDelete === entry.id" class="expense-programmed__confirmation">
+                  <p>¿Cancelar el reintegro pendiente «{{ entry.concepto }}»? Todavía no se facturó, así que no se cobrará.</p>
+                  <div class="expense-programmed__actions">
+                    <button class="cash-history expense-programmed__button" type="button" :disabled="expenseBusy" @click="programmedToDelete = null">Volver</button>
+                    <button class="expense-programmed__delete expense-programmed__button" type="button" :disabled="expenseBusy" :aria-busy="(expenseBusy && programmedToDelete === entry.id) || undefined" @click="deleteProgrammed(entry)">
+                      <Trash2 :size="14" /> {{ expenseBusy ? 'Cancelando...' : 'Sí, cancelar' }}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            </section>
           </form>
           <section
             v-show="expenseTab === 'RECURRENTES'"
@@ -790,16 +868,16 @@ function paymentLabel(method: MetodoPago | null) {
           >
             <h3 v-if="!expenseLoading" class="expense-programmed__subheading">
               Reintegros registrados
-              <span class="expense-programmed__count">{{ programmed.filter((entry) => entry.activo).length }} activos · {{ programmed.filter((entry) => !entry.activo).length }} inactivos</span>
+              <span class="expense-programmed__count">{{ programmedRecurring.filter((entry) => entry.activo).length }} activos · {{ programmedRecurring.filter((entry) => !entry.activo).length }} inactivos</span>
             </h3>
             <p class="expense-programmed__notice" role="note">
               <AlertCircle class="expense-programmed__notice-icon" :size="16" aria-hidden="true" />
-              <span>Las modificaciones y la activación o desactivación se aplican desde el próximo mes. El reintegro de este mes y los gastos anteriores no cambian.</span>
+              <span>Las modificaciones y la activación o desactivación se aplican desde el próximo mes. El cargo de este mes se factura igual con la próxima cuota (queda en «Pendientes de facturar») y los cargos ya emitidos no cambian.</span>
             </p>
-            <p v-if="expenseLoading" role="status">Cargando reintegros recurrentes...</p>
-            <p v-else-if="!programmed.length && !expenseError" class="company-empty">No hay reintegros recurrentes registrados.</p>
+            <p v-if="expenseLoading" role="status" class="loading-indicator">Cargando reintegros recurrentes...</p>
+            <p v-else-if="!programmedRecurring.length && !expenseError" class="company-empty">No hay reintegros recurrentes registrados.</p>
             <article
-              v-for="entry in programmed"
+              v-for="entry in programmedRecurring"
               :key="entry.id"
               class="expense-programmed__entry"
             >
@@ -860,16 +938,16 @@ function paymentLabel(method: MetodoPago | null) {
                 </label>
                 <div class="expense-programmed__actions">
                   <button class="cash-history expense-programmed__button" type="button" :disabled="expenseBusy" @click="programmedEditing = null">Cancelar</button>
-                  <button class="cash-history expense-programmed__button" type="submit" :disabled="expenseBusy">
+                  <button class="cash-history expense-programmed__button" type="submit" :disabled="expenseBusy" :aria-busy="expenseBusy || undefined">
                     <Save :size="14" /> {{ expenseBusy ? 'Guardando...' : 'Guardar cambios' }}
                   </button>
                 </div>
               </form>
               <div v-if="programmedToDelete === entry.id" class="expense-programmed__confirmation">
-                <p>¿Estás seguro de que querés eliminar el reintegro recurrente «{{ entry.concepto }}»? No se generarán cargos desde el próximo mes. El reintegro de este mes y los gastos anteriores se conservarán. Esta acción no se puede deshacer.</p>
+                <p>¿Estás seguro de que querés eliminar el reintegro recurrente «{{ entry.concepto }}»? No se generarán cargos desde el próximo mes. El cargo de este mes se factura igual con la próxima cuota y los gastos anteriores se conservan. Esta acción no se puede deshacer.</p>
                 <div class="expense-programmed__actions">
                   <button class="cash-history expense-programmed__button" type="button" :disabled="expenseBusy" @click="programmedToDelete = null">Cancelar</button>
-                  <button class="expense-programmed__delete expense-programmed__button" type="button" :disabled="expenseBusy" @click="deleteProgrammed(entry)">
+                  <button class="expense-programmed__delete expense-programmed__button" type="button" :disabled="expenseBusy" :aria-busy="(expenseBusy && programmedToDelete === entry.id) || undefined" @click="deleteProgrammed(entry)">
                     <Trash2 :size="14" /> Sí, eliminar
                   </button>
                 </div>
@@ -887,6 +965,7 @@ function paymentLabel(method: MetodoPago | null) {
             type="submit"
             form="expense-panel-gastos"
             :disabled="expenseBusy || expenseLoading"
+            :aria-busy="expenseBusy || undefined"
           >
             {{ expenseBusy ? 'Guardando...' : 'Registrar reintegro' }}
           </button>
@@ -959,6 +1038,7 @@ function paymentLabel(method: MetodoPago | null) {
   .expense-modal__footer { display: flex; gap: 12px; }
   .expense-modal__footer-button.expense-modal__footer-button { flex: 1; min-width: 0; width: auto; min-height: 36px; white-space: normal; }
   .expense-programmed { margin-top: 0; }
+  .expense-pending { margin-top: 8px; }
   .expense-programmed__subheading { margin: 16px 0; font-size: 14px; line-height: 1.5; }
   .expense-programmed__count { display: block; color: var(--t-fg-68737c); font-size: 12px; font-weight: 400; }
   .expense-programmed__notice { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0; padding: 12px 0; border-top: 1px solid var(--t-line-e0e6eb); border-bottom: 1px solid var(--t-line-e0e6eb); color: var(--t-fg-526159); font-size: 12px; line-height: 1.5; }

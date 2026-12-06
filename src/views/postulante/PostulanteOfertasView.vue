@@ -132,7 +132,7 @@ useRefreshOnReturn(refreshApplications)
   >
     <section class="postulante-offers">
       <AppAlert v-if="message" :tone="messageTone">{{ message }}</AppAlert>
-      <AppAlert v-else-if="loading" tone="info">Cargando ofertas y perfiles...</AppAlert>
+      <AppAlert v-else-if="loading" tone="info"><span class="loading-indicator">Cargando ofertas y perfiles...</span></AppAlert>
 
       <nav class="postulante-offers__tabs" aria-label="Ofertas y postulaciones">
         <button

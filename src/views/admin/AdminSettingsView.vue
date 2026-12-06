@@ -61,17 +61,18 @@ onMounted(loadTariffs)
       <section class="fee-panel fee-current">
         <div class="fee-current__intro">
           <h2 class="fee-current__heading">Monto de cuota</h2>
-          <p class="fee-current__intro-text">Define el valor mensual de la cuota social. Las cuotas y los reintegros recurrentes activos se generan automáticamente cada mes, con horario de Uruguay.</p>
+          <p class="fee-current__intro-text">Define el valor mensual de la cuota social. Las cuotas y los reintegros se generan automáticamente a mes vencido: el 1° de cada mes se factura el mes anterior, con horario de Uruguay.</p>
         </div>
         <div class="fee-current__control">
           <label class="fee-input">
             <span>$</span>
             <input v-model="amount" class="fee-input__input" type="number" min="0.01" step="0.01" aria-label="Monto de cuota vigente">
           </label>
-          <button class="fee-save fee-panel__fee-save" type="button" :disabled="saving || loading" @click="saveAmount">
+          <button class="fee-save fee-panel__fee-save" type="button" :disabled="saving || loading" :aria-busy="saving || undefined" @click="saveAmount">
             <Save :size="16" /> {{ saving ? 'Guardando...' : 'Guardar monto' }}
           </button>
         </div>
+        <p v-if="loading" class="loading-indicator fee-current__intro-text" role="status">Cargando tarifas...</p>
         <p v-if="successMessage" class="fee-success"><CheckCircle2 :size="15" /> {{ successMessage }}</p>
         <p v-if="errorMessage" class="fee-warning"><AlertTriangle :size="15" /> {{ errorMessage }}</p>
         <p class="fee-warning"><AlertTriangle :size="15" /> La tarifa no puede modificarse cuando ya generó cuotas. Las cuotas ya emitidas no se alteran.</p>

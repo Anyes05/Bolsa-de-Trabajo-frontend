@@ -170,7 +170,7 @@ function formatNoticeDate(value: string | null | undefined) {
                 @click="audience = 'SOCIOS'"
               >
                 Todos los Socios
-                <small class="communication-audiences__note">{{ counts.sociosActivos }} socios activos</small>
+                <small class="communication-audiences__note">{{ counts.sociosActivos }} socios activos con acceso</small>
               </button>
               <button
                 class="communication-audiences__button"
@@ -182,6 +182,9 @@ function formatNoticeDate(value: string | null | undefined) {
                 <small class="communication-audiences__note">Comisión directiva ({{ counts.sociosDirectivos }})</small>
               </button>
             </div>
+            <small class="communication-audiences__note communication-audiences__exclusion">
+              No se envía a socios inactivos (dados de baja) ni a socios sin acceso habilitado.
+            </small>
           </fieldset>
           <label class="communication-popup-option communication-editor__label">
             <input v-model="asPopup" class="communication-editor__input communication-popup-option__input" type="checkbox">
@@ -192,7 +195,7 @@ function formatNoticeDate(value: string | null | undefined) {
           </label>
           <AppAlert v-if="error">{{ error }}</AppAlert>
           <AppAlert v-if="success" tone="success">{{ success }}</AppAlert>
-          <button class="communication-send" type="button" :disabled="busy || loading" @click="send">
+          <button class="communication-send" type="button" :disabled="busy || loading" :aria-busy="busy || undefined" @click="send">
             <Send :size="15" />
             {{ busy ? 'Enviando...' : 'Enviar Comunicado' }}
           </button>
@@ -200,7 +203,7 @@ function formatNoticeDate(value: string | null | undefined) {
 
         <section class="communication-previous">
           <h3 class="communication-previous__subheading">Comunicados anteriores</h3>
-          <p v-if="loading" class="communication-empty communication-previous__text">Cargando historial...</p>
+          <p v-if="loading" class="loading-indicator communication-empty communication-previous__text" role="status">Cargando historial...</p>
           <p v-else-if="!notices.length" class="communication-empty communication-previous__text">Todavía no hay comunicados enviados.</p>
           <div
             v-for="notice in notices"
@@ -297,6 +300,7 @@ function formatNoticeDate(value: string | null | undefined) {
 
 <style scoped>
 @layer blocks {
+  .communication-audiences__exclusion { display: block; margin-top: 8px; font-size: 11px; line-height: 1.4; }
   .communication-empty {
     margin: 0;
     color: var(--t-fg-68737c);

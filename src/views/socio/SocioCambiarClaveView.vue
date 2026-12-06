@@ -77,7 +77,7 @@ function logout() {
             <PasswordInput v-model="form.confirmPassword" input-class="access-form__input" required :minlength="8" autocomplete="new-password" />
           </label>
           <AppAlert v-if="error">{{ error }}</AppAlert>
-          <AppButton type="submit" :disabled="busy || !canSubmit">
+          <AppButton type="submit" :disabled="busy || !canSubmit" :loading="busy">
             {{ busy ? 'Guardando...' : 'Guardar y continuar' }}
           </AppButton>
           <button class="access-link" type="button" @click="logout">Cerrar sesión</button>

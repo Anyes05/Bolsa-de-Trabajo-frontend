@@ -1,0 +1,40 @@
+/*
+ * Indicadores de carga reutilizables.
+ * - .loading-indicator: textos de estado ("Cargando...", "Buscando...") con spinner delante.
+ * - button[aria-busy="true"]: botones mientras guardan/envían; el spinner reemplaza al ícono.
+ * El spinner usa currentColor, así respeta el color del texto y el tema claro/oscuro.
+ */
+.loading-indicator::before,
+button[aria-busy="true"]::before {
+  content: "";
+  display: inline-block;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: .45em;
+  vertical-align: -.15em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: app-loading-spin .7s linear infinite;
+}
+
+button[aria-busy="true"] {
+  cursor: progress;
+}
+
+button[aria-busy="true"] > svg {
+  display: none;
+}
+
+@keyframes app-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-indicator::before,
+  button[aria-busy="true"]::before {
+    animation-duration: 2s;
+  }
+}

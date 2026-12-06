@@ -148,7 +148,7 @@ onBeforeUnmount(() => {
           <time v-if="formatDate(selected.createdAt)" class="notification-dropdown__time" :datetime="String(selected.createdAt)">{{ formatDate(selected.createdAt) }}</time>
           <p class="notification-dropdown__detail-text">{{ selected.body }}</p>
         </article>
-        <p v-else-if="loading" class="notification-dropdown__empty" role="status">Cargando notificaciones...</p>
+        <p v-else-if="loading" class="loading-indicator notification-dropdown__empty" role="status">Cargando notificaciones...</p>
         <ul v-else-if="recent.length" class="notification-dropdown__list" aria-label="Notificaciones recientes">
           <li v-for="item in recent" :key="item.id" class="notification-dropdown__entry">
             <button type="button" class="notification-dropdown__item" :class="{ 'notification-dropdown__item--unread': item.unread }" @click="openNotice(item)">

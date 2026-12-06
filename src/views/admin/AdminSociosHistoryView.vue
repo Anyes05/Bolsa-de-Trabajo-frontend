@@ -122,7 +122,7 @@ onMounted(load)
 <template>
   <AdminShell title="Historial de gestión de socios" subtitle="Altas, bajas y reingresos de las suscripciones" active="socios-historial">
     <AppAlert v-if="error">{{ error }} <button type="button" @click="load">Reintentar</button></AppAlert>
-    <p v-if="loading" role="status">Cargando socios...</p>
+    <p v-if="loading" role="status" class="loading-indicator">Cargando socios...</p>
     <div v-else class="subscription-layout">
       <section class="subscription-panel" aria-label="Seleccionar socio">
         <label class="subscription-search"><Search :size="18" aria-hidden="true" /><input v-model="query" class="subscription-search__input" placeholder="Razón social, RUT / Cédula..." aria-label="Buscar socio para ver historial"></label>
@@ -145,7 +145,7 @@ onMounted(load)
       <section class="subscription-panel subscription-detail" aria-live="polite">
         <template v-if="selected">
           <header><h2 class="subscription-detail__heading">{{ selected.razonSocial }}</h2><p class="subscription-detail__text">El alta original y cada cambio de suscripción se conservan en este historial.</p></header>
-          <p v-if="detailLoading" class="subscription-detail__text" role="status">Cargando historial...</p>
+          <p v-if="detailLoading" class="loading-indicator subscription-detail__text" role="status">Cargando historial...</p>
           <AppAlert v-if="detailError" text-class="subscription-detail__text">{{ detailError }} <button v-if="!saving" class="subscription-layout__retry" type="button" @click="select(selected)">Actualizar historial</button></AppAlert>
           <AppAlert v-if="success" text-class="subscription-detail__text" tone="success">{{ success }}</AppAlert>
           <template v-if="!detailLoading && !detailError">

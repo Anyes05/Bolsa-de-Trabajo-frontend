@@ -477,7 +477,7 @@ describe('control de caja del administrador', () => {
       }))
       await flushPromises()
       const resumenCuenta = modalCobro(wrapper).find('.account-summary').text()
-      expect(resumenCuenta).toMatch(/Reintegro de este mes.*500,00/)
+      expect(resumenCuenta).toMatch(/Reintegros del período.*500,00/)
       expect(resumenCuenta).toMatch(/Cuota a pagar.*1\.000,00/)
       expect(resumenCuenta).toMatch(/Total.*1\.500,00/)
 
@@ -517,6 +517,12 @@ describe('control de caja del administrador', () => {
         movimiento(2, 'REINTEGRO', '2025-03-01', { pendiente: 0 }),
       ], 'Pagado', 'Paga'],
       ['con cuota anterior paga y sin cuota del mes', [movimiento(1, 'CUOTA', '2025-02-01', { pendiente: 0 })], 'Sin reintegros', 'Paga'],
+      // Mes vencido: en marzo se cobra el período de febrero (cuota + reintegros emitidos el 1° de marzo).
+      ['con el período anterior recién facturado', [
+        movimiento(1, 'CUOTA', '2025-01-01', { pendiente: 0 }),
+        movimiento(2, 'CUOTA', '2025-02-01', { pendiente: 1000 }),
+        movimiento(3, 'REINTEGRO', '2025-02-01', { pendiente: 250 }),
+      ], '$ 250,00', '$ 1.000,00'],
     ])('resume la cuenta %s', async (_caso, movimientos, reintegro, cuota) => {
       const wrapper = await montar()
       vi.mocked(cajaService.getHistorial).mockResolvedValueOnce(historial(1, { movimientos }))
@@ -878,6 +884,53 @@ describe('control de caja del administrador', () => {
       expect(modal.findAll('footer button')).toHaveLength(1)
       expect(entrada(wrapper, 'Timbre').find('label').text()).toBe('Activo')
       expect(entrada(wrapper, 'Fotocopias').find('input').attributes('aria-label')).toBe('Activar Fotocopias')
+    })
+
+    it('muestra los pendientes de facturar aparte de los recurrentes y permite cancelarlos', async () => {
+      const wrapper = await abrirReintegros([
+        ...programados,
+        { id: 3, concepto: 'Gasto trámite', monto: 40, activo: true, tipo: 'PUNTUAL', unico: true, periodo: '2025-03-01' },
+        { id: 4, concepto: 'Timbre viejo', monto: 20, activo: true, tipo: 'RECURRENTE', unico: true, periodo: '2025-03-01' },
+      ])
+      const modal = modalReintegros(wrapper)
+      // Mes vencido: se avisa que se factura el 1° del mes próximo (sistema en marzo 2025).
+      expect(modal.find('.expense-type-hint').text()).toContain('1 de abril')
+      const pendientes = modal.find('.expense-pending')
+      expect(pendientes.text()).toContain('Pendientes de facturar')
+      expect(pendientes.findAll('article').map((a) => a.find('strong').text())).toEqual(['Gasto trámite', 'Timbre viejo'])
+      expect(pendientes.text()).toContain('Cargo del mes de un recurrente')
+
+      await irARecurrentes(wrapper)
+      // Los pendientes no cuentan como recurrentes configurados.
+      expect(modal.find('#expense-panel-recurrentes .expense-programmed__count').text()).toBe('1 activos · 1 inactivos')
+      await modal.find('#expense-tab-gastos').trigger('click')
+
+      const gasto = modal.findAll('.expense-pending article')[0]!
+      await gasto.find('.expense-programmed__delete').trigger('click')
+      expect(gasto.find('.expense-programmed__confirmation').text()).toContain('no se cobrará')
+      vi.mocked(cajaService.eliminarProgramado).mockResolvedValueOnce(undefined)
+      await boton(gasto, 'Sí, cancelar').trigger('click')
+      await flushPromises()
+      expect(cajaService.eliminarProgramado).toHaveBeenCalledWith(1, 3)
+      expect(modal.findAll('.expense-pending article')).toHaveLength(1)
+      expect(modal.find('.expense-success').text()).toContain('Reintegro pendiente cancelado.')
+      // Cancelar un pendiente no necesita releer: no genera otros cargos.
+      expect(cajaService.getHistorial).toHaveBeenCalledTimes(1)
+    })
+
+    it('relee los pendientes tras eliminar un recurrente (el cargo del mes queda pendiente)', async () => {
+      const wrapper = await abrirReintegros()
+      await irARecurrentes(wrapper)
+      await entrada(wrapper, 'Timbre').find('.expense-programmed__delete').trigger('click')
+      vi.mocked(cajaService.eliminarProgramado).mockResolvedValueOnce(undefined)
+      vi.mocked(cajaService.getHistorial).mockResolvedValueOnce(historial(1, { reintegrosProgramados: [
+        programados[1]!,
+        { id: 9, concepto: 'Timbre', monto: 100, activo: true, tipo: 'RECURRENTE', unico: true, periodo: '2025-03-01' },
+      ] }))
+      await boton(entrada(wrapper, 'Timbre'), 'Sí, eliminar').trigger('click')
+      await flushPromises()
+      await modalReintegros(wrapper).find('#expense-tab-gastos').trigger('click')
+      expect(modalReintegros(wrapper).find('.expense-pending').text()).toContain('Timbre')
     })
 
     it('indica cuando no hay reintegros recurrentes', async () => {

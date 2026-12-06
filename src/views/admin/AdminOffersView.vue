@@ -120,7 +120,7 @@ onMounted(loadData)
       </div>
     </div>
 
-    <p v-if="loading" class="company-empty">Cargando ofertas...</p>
+    <p v-if="loading" class="loading-indicator company-empty" role="status">Cargando ofertas...</p>
     <p v-else-if="!filteredOffers.length" class="company-empty">No hay ofertas para mostrar.</p>
     <section v-else class="socio-offers" aria-label="Ofertas laborales">
       <article

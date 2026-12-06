@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import GlobalLoadingBar from './components/GlobalLoadingBar.vue'
 import ThemeToggle from './components/ThemeToggle.vue'
 
 const route = useRoute()
@@ -9,6 +10,7 @@ const publicPage = computed(() => !route.meta.requiresAuth)
 </script>
 
 <template>
+  <GlobalLoadingBar />
   <RouterView />
   <ThemeToggle v-if="publicPage" class="theme-toggle--floating" />
 </template>

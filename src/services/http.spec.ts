@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiRequestError, request, requestBlob } from './http'
+import { pendingLoads, resetLoading } from './loadingTracker'
 
 describe('HTTP client', () => {
   const storage = new Map<string, string>()
@@ -17,6 +18,23 @@ describe('HTTP client', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+
+  it('cuenta cada request como carga global mientras dura, también si falla', async () => {
+    resetLoading()
+    let responder: (value: Response) => void = () => undefined
+    vi.stubGlobal('fetch', vi.fn()
+      .mockReturnValueOnce(new Promise<Response>((resolve) => { responder = resolve }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: 'Caído' }), { status: 500 })))
+
+    const pendiente = request<{ ok: boolean }>('/lento')
+    expect(pendingLoads.value).toBe(1)
+    responder(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+    await expect(pendiente).resolves.toEqual({ ok: true })
+    expect(pendingLoads.value).toBe(0)
+
+    await expect(request('/roto')).rejects.toBeInstanceOf(ApiRequestError)
+    expect(pendingLoads.value).toBe(0)
   })
 
   it('requestBlob devuelve el cuerpo binario y usa el mismo manejo de errores', async () => {

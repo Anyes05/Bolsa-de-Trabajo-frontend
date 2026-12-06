@@ -197,5 +197,6 @@ onMounted(load)
       </AppButton>
     </template>
     <AppAlert v-if="error" tone="error">{{ error }}</AppAlert>
+    <p v-else-if="loading" class="loading-indicator" role="status">Cargando postulaciones...</p>
   </SocioShell>
 </template>

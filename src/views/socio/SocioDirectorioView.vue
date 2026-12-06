@@ -102,7 +102,7 @@ function statusLabel(value: EstadoMorosidad) {
       </div>
 
       <AppAlert v-if="error">{{ error }}</AppAlert>
-      <p v-else-if="busy && !filtered.length" class="socio-directory__empty">Cargando directorio...</p>
+      <p v-else-if="busy && !filtered.length" class="loading-indicator socio-directory__empty" role="status">Cargando directorio...</p>
 
       <div v-else class="socio-directory__table-wrap">
         <table class="socio-directory__table">

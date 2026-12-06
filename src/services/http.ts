@@ -1,3 +1,5 @@
+import { trackLoading } from './loadingTracker'
+
 const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
 
 export class ApiRequestError extends Error {
@@ -64,18 +66,23 @@ async function send(path: string, options: RequestInit): Promise<Response> {
   return response
 }
 
+// Cada request (incluida la lectura del cuerpo) cuenta para la barra de carga global.
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await send(path, options)
+  return trackLoading(async () => {
+    const response = await send(path, options)
 
-  if (response.status === 204) {
-    return undefined as T
-  }
+    if (response.status === 204) {
+      return undefined as T
+    }
 
-  return response.json() as Promise<T>
+    return await (response.json() as Promise<T>)
+  })
 }
 
 /** Igual que request, pero devuelve el cuerpo binario (por ejemplo, un PDF). */
 export async function requestBlob(path: string, options: RequestInit = {}): Promise<Blob> {
-  const response = await send(path, options)
-  return response.blob()
+  return trackLoading(async () => {
+    const response = await send(path, options)
+    return await response.blob()
+  })
 }

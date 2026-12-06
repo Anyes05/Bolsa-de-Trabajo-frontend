@@ -56,7 +56,7 @@ async function confirmarSesion() {
     </header>
     <section class="permanencia__card" aria-labelledby="permanencia-title">
       <h1 id="permanencia-title" class="permanencia__card-title">Permanencia en la Bolsa</h1>
-      <p v-if="busy" class="permanencia__card-text">Confirmando tu permanencia...</p>
+      <p v-if="busy" class="loading-indicator permanencia__card-text" role="status">Confirmando tu permanencia...</p>
       <AppAlert v-else-if="error" text-class="permanencia__card-text" tone="error">{{ error }}</AppAlert>
       <template v-else-if="done">
         <AppAlert text-class="permanencia__card-text" tone="success">Listo. Tu perfil vuelve a estar visible para las empresas socias.</AppAlert>

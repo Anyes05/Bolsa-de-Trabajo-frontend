@@ -202,7 +202,7 @@ onMounted(loadProfiles)
           </label>
         </header>
 
-        <p v-if="loading">Cargando perfiles...</p>
+        <p v-if="loading" class="loading-indicator" role="status">Cargando perfiles...</p>
         <div v-else-if="applicants.length" class="bolsa__applicants">
           <ApplicantGroupCard
             v-for="applicant in applicants"

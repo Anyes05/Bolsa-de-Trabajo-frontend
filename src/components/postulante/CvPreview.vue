@@ -54,7 +54,7 @@ async function abrirCompleto() {
       @click="abrirCompleto"
     >
       <canvas v-show="estado === 'listo'" ref="canvas" class="cv-preview__canvas" />
-      <span v-if="estado === 'cargando'" class="cv-preview__state">Cargando vista previa…</span>
+      <span v-if="estado === 'cargando'" class="loading-indicator cv-preview__state" role="status">Cargando vista previa…</span>
       <span v-else-if="estado === 'error'" class="cv-preview__state"><FileText class="cv-preview__state-icon" :size="28" aria-hidden="true" />Vista previa no disponible. Tocá para abrir el PDF.</span>
     </button>
     <div v-else class="cv-preview__frame cv-preview__frame--empty">

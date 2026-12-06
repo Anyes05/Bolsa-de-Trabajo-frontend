@@ -228,7 +228,7 @@ function logout() {
   >
     <div class="socio-profile">
       <AppAlert v-if="error">{{ error }}</AppAlert>
-      <p v-if="busy" class="socio-profile__hint">Cargando perfil...</p>
+      <p v-if="busy" class="loading-indicator socio-profile__hint" role="status">Cargando perfil...</p>
 
       <template v-else-if="socio">
         <section class="socio-profile__identity">
@@ -242,7 +242,7 @@ function logout() {
               </span>
             </label>
             <div class="socio-profile__photo-actions">
-              <label class="socio-profile__photo-button">
+              <label class="socio-profile__photo-button" :class="{ 'loading-indicator': uploadingPhoto }">
                 {{ uploadingPhoto ? 'Actualizando foto...' : 'Cambiar foto' }}
                 <input type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" :disabled="uploadingPhoto" @change="onPhotoChange">
               </label>
@@ -321,7 +321,7 @@ function logout() {
             </label>
           </div>
           <p v-if="savedHint" class="socio-profile__hint">{{ savedHint }}</p>
-          <AppButton class="socio-profile__card-app-button" type="submit" :disabled="saving">
+          <AppButton class="socio-profile__card-app-button" type="submit" :disabled="saving" :loading="saving">
             {{ saving ? 'Guardando...' : 'Guardar cambios' }}
           </AppButton>
         </form>
@@ -355,7 +355,7 @@ function logout() {
             Si silenciás los correos, no te enviaremos comunicados ni saludos de aniversario.
             Seguirás viéndolos en la campana de notificaciones. Las credenciales de acceso se envían igual.
           </p>
-          <p v-if="mailBusy" class="socio-profile__hint" role="status">Guardando preferencia...</p>
+          <p v-if="mailBusy" class="loading-indicator socio-profile__hint" role="status">Guardando preferencia...</p>
           <p v-else-if="mailHint" class="socio-profile__hint" role="status">{{ mailHint }}</p>
           <AppAlert v-if="mailError">{{ mailError }}</AppAlert>
         </section>
@@ -379,7 +379,7 @@ function logout() {
           </div>
           <AppAlert v-if="passwordError">{{ passwordError }}</AppAlert>
           <p v-if="passwordHint" class="socio-profile__hint">{{ passwordHint }}</p>
-          <AppButton class="socio-profile__card-app-button" type="submit" :disabled="!canUpdatePassword || passwordBusy">
+          <AppButton class="socio-profile__card-app-button" type="submit" :disabled="!canUpdatePassword || passwordBusy" :loading="passwordBusy">
             {{ passwordBusy ? 'Actualizando...' : 'Actualizar contraseña' }}
           </AppButton>
         </form>

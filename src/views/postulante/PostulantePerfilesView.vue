@@ -396,7 +396,7 @@ onMounted(loadDisponibilidad)
           <div>
             <h2 id="job-search-title" class="job-search-status__heading-h2">Disponibilidad laboral</h2>
             <p v-if="disponibilidad" class="job-search-status__state job-search-status__heading-text">{{ disponibilidad.busquedaPausada ? 'Búsqueda pausada' : 'Estoy buscando trabajo' }}</p>
-            <p v-else class="job-search-status__heading-text">{{ disponibilidadLoading ? 'Cargando disponibilidad...' : 'Disponibilidad no disponible' }}</p>
+            <p v-else class="job-search-status__heading-text" :class="{ 'loading-indicator': disponibilidadLoading }">{{ disponibilidadLoading ? 'Cargando disponibilidad...' : 'Disponibilidad no disponible' }}</p>
           </div>
         </div>
         <div v-if="disponibilidad" class="job-search-status__control">
@@ -404,12 +404,12 @@ onMounted(loadDisponibilidad)
           <button type="button" class="job-search-status__switch" role="switch" aria-labelledby="job-search-label" aria-describedby="job-search-help" :aria-checked="disponibilidad.busquedaPausada" :disabled="disponibilidadLoading || disponibilidadSaving" @click="toggleDisponibilidad"><span class="job-search-status__switch-knob" /></button>
         </div>
         <p id="job-search-help" class="job-search-status__help">{{ disponibilidad?.busquedaPausada ? 'Tus perfiles están ocultos para las búsquedas de socios. El administrador puede seguir viéndolos y vos podés editarlos. Desactivá esta opción cuando quieras volver a buscar trabajo.' : 'Podés pausar todos tus perfiles sin eliminar tu cuenta. Al reanudar la búsqueda se respeta la visibilidad individual de cada perfil.' }}</p>
-        <p v-if="disponibilidadSaving" class="job-search-status__help" role="status">Guardando disponibilidad...</p>
+        <p v-if="disponibilidadSaving" class="loading-indicator job-search-status__help" role="status">Guardando disponibilidad...</p>
         <AppAlert v-if="disponibilidadError" class="job-search-status__alert" tone="error">{{ disponibilidadError }} <button v-if="!disponibilidad" type="button" :disabled="disponibilidadLoading" @click="loadDisponibilidad">Reintentar</button></AppAlert>
         <p v-if="disponibilidadMessage" class="job-search-status__confirmation" role="status">{{ disponibilidadMessage }}</p>
       </section>
       <div class="postulante-profiles__toolbar"><AppButton @click="openNewProfile">Agregar perfil profesional</AppButton></div>
-      <p v-if="loading">Cargando perfiles...</p>
+      <p v-if="loading" class="loading-indicator" role="status">Cargando perfiles...</p>
 
       <article v-for="profile in profiles" :key="profile.id" class="profile-card-postulante">
         <header class="profile-card-postulante__header">

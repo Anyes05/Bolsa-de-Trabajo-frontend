@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { startLoading } from '../services/loadingTracker'
 import AccessView from '../views/AccessView.vue'
 import RegistrationView from '../views/RegistrationView.vue'
 import SessionView from '../views/SessionView.vue'
@@ -223,5 +224,18 @@ router.beforeEach((to) => {
   }
   return true
 })
+
+// Barra de carga global mientras se resuelve una navegación (p. ej. descargar una vista diferida).
+let stopNavigationLoading: (() => void) | null = null
+function finishNavigationLoading() {
+  stopNavigationLoading?.()
+  stopNavigationLoading = null
+}
+router.beforeEach(() => {
+  finishNavigationLoading()
+  stopNavigationLoading = startLoading()
+})
+router.afterEach(finishNavigationLoading)
+router.onError(finishNavigationLoading)
 
 export default router

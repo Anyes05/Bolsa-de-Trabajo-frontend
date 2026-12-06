@@ -60,7 +60,7 @@ onUnmounted(() => {
         <section class="profile-modal__block">
           <h3 class="profile-modal__block-subheading">Resultado del proceso</h3>
           <p class="profile-modal__block-text">Seleccione la oferta laboral y el resultado que desea comunicar. «Seleccionado» pasa la postulación a Contactada y «No seleccionado», a Descartada. El postulante recibirá un correo y una notificación con los datos de la vacante y de su empresa.</p>
-          <p v-if="loadingApplications" class="profile-modal__block-text" role="status">Cargando postulaciones...</p>
+          <p v-if="loadingApplications" class="loading-indicator profile-modal__block-text" role="status">Cargando postulaciones...</p>
           <AppAlert v-else-if="!applications.length && !error" text-class="profile-modal__block-text" tone="info">Este postulante no tiene postulaciones disponibles a ofertas de su empresa.</AppAlert>
           <label v-else-if="applications.length" class="contact-offer">
             Oferta laboral

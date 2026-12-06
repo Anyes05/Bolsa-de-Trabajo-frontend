@@ -133,6 +133,12 @@ export type ReintegroProgramado = {
   concepto: string
   monto: number
   activo: boolean
+  /** Tipo que tendrá el reintegro al emitirse. */
+  tipo?: 'PUNTUAL' | 'RECURRENTE'
+  /** true: cargo pendiente que se emite una sola vez con la próxima facturación (mes vencido). */
+  unico?: boolean
+  /** Primer período (YYYY-MM-01) que se factura. */
+  periodo?: string | null
 }
 
 export type RegistrarReintegroPayload = {

@@ -81,7 +81,7 @@ onUnmounted(() => {
 
         <section class="profile-modal__block">
           <h3 class="profile-modal__block-subheading">Currículums vitae adjuntos</h3>
-          <p v-if="loadingCvs" class="profile-modal__block-text">Cargando CVs...</p>
+          <p v-if="loadingCvs" class="loading-indicator profile-modal__block-text" role="status">Cargando CVs...</p>
           <p v-else-if="profile.hasApplication && !cvs.length" class="profile-modal__block-text">No se adjuntaron CVs a este perfil.</p>
           <div v-for="cv in cvs" :key="cv.id" class="profile-modal__cv">
             <div class="profile-modal__cv-file">

@@ -105,7 +105,7 @@ async function toggleActivo(rubro: RubroAdmin) {
     </section>
 
     <AppAlert v-if="error">{{ error }}</AppAlert>
-    <p v-else-if="busy && !filtered.length" class="company-empty">Cargando rubros...</p>
+    <p v-else-if="busy && !filtered.length" class="loading-indicator company-empty" role="status">Cargando rubros...</p>
     <p v-else-if="!filtered.length" class="company-empty">No hay rubros para mostrar.</p>
 
     <section v-else class="company-table-card">
@@ -177,7 +177,7 @@ async function toggleActivo(rubro: RubroAdmin) {
           <AppAlert v-if="formError">{{ formError }}</AppAlert>
           <footer class="new-company-form__footer">
             <button class="new-company-cancel new-company-form__footer-button" type="button" @click="closeForm">Cancelar</button>
-            <button class="new-company-submit new-company-form__footer-button" type="submit" :disabled="formBusy">
+            <button class="new-company-submit new-company-form__footer-button" type="submit" :disabled="formBusy" :aria-busy="formBusy || undefined">
               {{ formBusy ? 'Guardando...' : (editing ? 'Guardar cambios' : 'Crear rubro') }}
             </button>
           </footer>

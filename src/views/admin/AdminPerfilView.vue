@@ -112,7 +112,7 @@ function logout() {
             <span class="socio-profile__camera" aria-hidden="true"><Camera :size="14" /></span>
           </label>
           <div class="socio-profile__photo-actions">
-            <label class="socio-profile__photo-button">
+            <label class="socio-profile__photo-button" :class="{ 'loading-indicator': uploadingPhoto }">
               {{ uploadingPhoto ? 'Actualizando foto...' : 'Cambiar foto' }}
               <input type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" aria-label="Seleccionar foto de perfil" :disabled="uploadingPhoto" @change="onPhotoChange">
             </label>

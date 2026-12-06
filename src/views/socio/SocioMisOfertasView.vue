@@ -196,7 +196,7 @@ function displayStatus(status: JobOffer['estado']) {
           </button>
         </aside>
       </article>
-      <p v-if="busy">Cargando ofertas...</p>
+      <p v-if="busy" class="loading-indicator" role="status">Cargando ofertas...</p>
       <p v-else-if="!hasAnyOffer">No tienes ofertas laborales todavía.</p>
       <p v-else-if="!filteredOffers.length">No hay ofertas en este estado.</p>
       <PaginationBar

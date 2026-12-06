@@ -155,7 +155,7 @@ onMounted(loadProfiles)
       </button>
     </div>
     <AppAlert v-if="error" tone="error">{{ error }}</AppAlert>
-    <p v-if="loading">Cargando postulantes...</p>
+    <p v-if="loading" class="loading-indicator" role="status">Cargando postulantes...</p>
     <section v-else-if="applicants.length" class="admin-applicant-list">
       <ApplicantGroupCard
         v-for="applicant in applicants"

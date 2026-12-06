@@ -70,6 +70,7 @@ onMounted(load)
     </template>
 
     <AppAlert v-if="error" tone="error">{{ error }}</AppAlert>
+    <p v-else-if="loading" class="loading-indicator" role="status">Cargando postulaciones...</p>
     <AppAlert v-else-if="!loading && offer && !applications.length" tone="info">Todavía no hay postulaciones para esta oferta.</AppAlert>
 
     <section v-if="applications.length" class="applications-list" aria-label="Postulaciones de la oferta">

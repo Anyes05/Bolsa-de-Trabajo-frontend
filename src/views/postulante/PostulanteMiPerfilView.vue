@@ -153,7 +153,7 @@ onMounted(load)
   <PostulanteShell title="Mi perfil" subtitle="Edita tus datos personales" active-section="mi-perfil">
     <section class="personal-profile">
       <AppAlert v-if="message" :tone="messageTone">{{ message }}</AppAlert>
-      <p v-if="loading">Cargando datos personales...</p>
+      <p v-if="loading" class="loading-indicator" role="status">Cargando datos personales...</p>
       <form v-else-if="profile" class="personal-profile__form" @submit.prevent="save">
         <div class="personal-profile__photo">
           <img v-if="profile.fotoUrl" class="personal-profile__photo-image" :src="profile.fotoUrl" alt="Foto de perfil">

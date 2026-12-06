@@ -29,7 +29,7 @@ onMounted(() => {
         Marcar todo como leído
       </AppButton>
     </div>
-    <p v-if="notifications.loading" class="postulante-notifications-empty">Cargando notificaciones...</p>
+    <p v-if="notifications.loading" class="loading-indicator postulante-notifications-empty" role="status">Cargando notificaciones...</p>
     <p v-else-if="!notifications.items.length" class="postulante-notifications-empty">No tenés notificaciones por ahora.</p>
     <section v-else class="postulante-notifications" aria-label="Listado de notificaciones">
       <article

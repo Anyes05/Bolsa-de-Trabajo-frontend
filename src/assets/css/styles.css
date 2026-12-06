@@ -3,5 +3,6 @@
 @import './theme.css' layer(blocks);
 @import './app.css' layer(blocks);
 @import './responsive.css' layer(blocks);
+@import './loading.css' layer(blocks);
 @import './refinements.css' layer(refinements);
 @import './refinements-important.css' layer(refinements-important);
