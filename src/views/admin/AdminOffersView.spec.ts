@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, type PropType } from 'vue'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import AdminOffersView from './AdminOffersView.vue'
@@ -7,6 +7,7 @@ import { offerService } from '../../services/offerService'
 import type { JobOffer, JobOfferPayload } from '../../services/types'
 import type { Page } from '../../services/pagination'
 import { pageOf, waitForSearch } from '../../test/pages'
+import { closingDateLabel } from '../../utils/offerClosingDate'
 
 vi.mock('../../services/offerService', () => ({
   offerService: {
@@ -39,10 +40,13 @@ const OfferFormModalStub = defineComponent({
     adminMode: Boolean,
     sectors: Array,
     socios: Array,
+    error: String,
+    saving: Boolean,
   },
   emits: ['close', 'save'],
-  setup(_props, { emit }) {
+  setup(props, { emit }) {
     return () => h('div', { class: 'modal-oferta' }, [
+      h('p', { class: 'modal-error' }, props.error),
       h('button', { class: 'modal-cerrar', onClick: () => emit('close') }, 'Cerrar'),
       h('button', { class: 'modal-guardar', onClick: () => emit('save', payloadEjemplo) }, 'Guardar'),
     ])
@@ -120,8 +124,13 @@ function cargarCatalogos(ofertas: JobOffer[]) {
 }
 
 describe('ofertas laborales (administración)', () => {
+  let confirmar: ReturnType<typeof vi.spyOn>
   beforeEach(() => {
     Object.values(offerService).forEach((fn) => vi.mocked(fn).mockReset())
+    confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  })
+  afterEach(() => {
+    confirmar.mockRestore()
   })
 
   it('muestra el estado de carga y luego las ofertas con sus datos', async () => {
@@ -143,14 +152,14 @@ describe('ofertas laborales (administración)', () => {
     const [primera, segunda] = wrapper.findAll('.socio-offer-card')
     expect(primera!.classes()).toContain('socio-offer-card--activa')
     const meta = primera!.findAll('.socio-offer-card__meta span').map((dato) => dato.text())
-    expect(meta).toEqual(['Almacén Central · Comercio', 'Libertad', 'Part-time', '$ 40.000', '2026-12-31', '2 vacantes'])
+    expect(meta).toEqual(['Almacén Central · Comercio', 'Libertad', 'Part-time', '$ 40.000', closingDateLabel('2026-12-31'), '2 vacantes'])
     expect(primera!.find('.socio-offer-card__status').text()).toBe('Activa')
     expect(primera!.findComponent(RouterLinkStub).props('to')).toEqual({ name: 'admin-offer-applications', params: { offerId: 1 } })
     expect(primera!.find('.socio-offer-card__apps').text()).toBe('3 postulaciones')
 
     expect(segunda!.classes()).toContain('socio-offer-card--cerrada')
     const metaVencida = segunda!.findAll('.socio-offer-card__meta span').map((dato) => dato.text())
-    expect(metaVencida).toEqual(['Almacén Central · Comercio', 'Sin zona', 'Cualquier horario', 'Indefinida', '1 vacante'])
+    expect(metaVencida).toEqual(['Almacén Central · Comercio', 'Sin zona', 'Cualquier horario', 'Sin fecha de cierre', '1 vacante'])
     expect(segunda!.find('.socio-offer-card__apps').text()).toBe('1 postulación')
     expect(segunda!.find('.socio-offer-card__status').text()).toBe('Vencida')
     // Una oferta vencida no se puede editar ni cambiar de estado.
@@ -200,7 +209,7 @@ describe('ofertas laborales (administración)', () => {
     await waitForSearch()
 
     const filtros = wrapper.findAll('.cash-filter')
-    expect(filtros.map((filtro) => filtro.text())).toEqual(['Todas', 'Activas', 'Pausada', 'Cerrada', 'Vencida'])
+    expect(filtros.map((filtro) => filtro.text())).toEqual(['Todas', 'Activas', 'Pausadas', 'Cerradas', 'Vencidas'])
     await filtros[2]!.trigger('click')
     await flushPromises()
     expect(offerService.list).toHaveBeenLastCalledWith({ q: '', estado: 'PAUSADA', page: 0 })
@@ -299,8 +308,32 @@ describe('ofertas laborales (administración)', () => {
     await wrapper.find('.modal-guardar').trigger('click')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Datos inválidos')
+    // El error se muestra dentro del formulario, que queda abierto para corregir.
+    expect(wrapper.find('.modal-error').text()).toContain('Datos inválidos')
     expect(wrapper.find('.modal-oferta').exists()).toBe(true)
+
+    // Al reabrir el formulario el error anterior ya no aparece.
+    await wrapper.find('.modal-cerrar').trigger('click')
+    await wrapper.find('.offers-publish').trigger('click')
+    expect(wrapper.find('.modal-error').text()).toBe('')
+  })
+
+  it('no publica dos veces si se envía el formulario mientras se guarda', async () => {
+    cargarCatalogos([])
+    const alta = deferred<JobOffer>()
+    vi.mocked(offerService.create).mockReturnValueOnce(alta.promise)
+    const wrapper = montar()
+    await flushPromises()
+
+    await wrapper.find('.offers-publish').trigger('click')
+    await wrapper.find('.modal-guardar').trigger('click')
+    await wrapper.find('.modal-guardar').trigger('click')
+    expect(offerService.create).toHaveBeenCalledTimes(1)
+    expect(wrapper.findComponent(OfferFormModalStub).props('saving')).toBe(true)
+
+    alta.resolve(oferta(9))
+    await flushPromises()
+    expect(wrapper.find('.modal-oferta').exists()).toBe(false)
   })
 
   it.each([
@@ -319,6 +352,21 @@ describe('ofertas laborales (administración)', () => {
 
     expect(offerService.setStatus).toHaveBeenCalledWith(7, nuevo)
     expect(offerService.list).toHaveBeenCalledTimes(2)
+    // Solo cerrar pide confirmación, porque no tiene vuelta atrás.
+    expect(confirmar).toHaveBeenCalledTimes(nuevo === 'CERRADA' ? 1 : 0)
+  })
+
+  it('no cierra la oferta si el administrador no lo confirma', async () => {
+    cargarCatalogos([oferta(7, { titulo: 'Cajero/a' })])
+    confirmar.mockReturnValueOnce(false)
+    const wrapper = montar()
+    await flushPromises()
+
+    await wrapper.find('.socio-offer-card__close').trigger('click')
+    await flushPromises()
+
+    expect(confirmar).toHaveBeenCalledWith(expect.stringContaining('«Cajero/a»'))
+    expect(offerService.setStatus).not.toHaveBeenCalled()
   })
 
   it('muestra el error si no se puede cambiar el estado', async () => {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, reactive, watch } from 'vue'
 import { X } from 'lucide-vue-next'
+import AppAlert from '../AppAlert.vue'
 import AppButton from '../AppButton.vue'
 import type { ActiveSocioOption, Availability, ContractType, JobOffer, JobOfferPayload } from '../../services/types'
 
@@ -10,6 +11,10 @@ const props = defineProps<{
   adminMode?: boolean
   sectors: Array<{ id: number; nombreRubro: string }>
   socios?: ActiveSocioOption[]
+  /** Error al guardar: se muestra dentro del formulario, que queda abierto para corregir. */
+  error?: string
+  /** Mientras se guarda no se puede reenviar ni cerrar (evita ofertas duplicadas o un error perdido). */
+  saving?: boolean
 }>()
 
 const emit = defineEmits<{ close: []; save: [offer: JobOfferPayload] }>()
@@ -50,8 +55,12 @@ watch(() => props.offer, (offer) => {
   })
 }, { immediate: true })
 
+function requestClose() {
+  if (!props.saving) emit('close')
+}
+
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') emit('close')
+  if (event.key === 'Escape') requestClose()
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
@@ -78,11 +87,11 @@ function submit() {
 
 <template>
   <div class="offer-form-modal" role="dialog" aria-modal="true" aria-labelledby="offer-form-title">
-    <div class="offer-form-modal__backdrop" @click="emit('close')"></div>
+    <div class="offer-form-modal__backdrop" @click="requestClose" />
     <section class="offer-form-modal__panel">
       <header class="offer-form-modal__header">
         <h2 id="offer-form-title" class="offer-form-modal__header-heading">{{ mode === 'edit' ? 'Editar oferta laboral' : 'Publicar oferta laboral' }}</h2>
-        <button type="button" class="offer-form-modal__close" aria-label="Cerrar" @click="emit('close')"><X :size="18" /></button>
+        <button type="button" class="offer-form-modal__close" aria-label="Cerrar" :disabled="saving" @click="requestClose"><X :size="18" /></button>
       </header>
       <form class="offer-form" @submit.prevent="submit">
         <label v-if="adminMode" class="offer-form__wide offer-form__label">Socio titular *
@@ -128,9 +137,10 @@ function submit() {
             required
           >
         </fieldset>
-        <label class="offer-form__wide offer-form__label">Descripción *<textarea v-model="form.descripcion" class="offer-form__textarea" rows="4" required></textarea></label>
-        <label class="offer-form__wide offer-form__label">Requisitos<textarea v-model="form.requisitos" class="offer-form__textarea" rows="3"></textarea></label>
-        <footer class="offer-form__actions"><AppButton variant="secondary" type="button" @click="emit('close')">Cancelar</AppButton><AppButton type="submit">{{ mode === 'edit' ? 'Guardar cambios' : 'Publicar oferta' }}</AppButton></footer>
+        <label class="offer-form__wide offer-form__label">Descripción *<textarea v-model="form.descripcion" class="offer-form__textarea" rows="4" required /></label>
+        <label class="offer-form__wide offer-form__label">Requisitos<textarea v-model="form.requisitos" class="offer-form__textarea" rows="3" /></label>
+        <AppAlert v-if="error" class="offer-form__wide">{{ error }}</AppAlert>
+        <footer class="offer-form__actions"><AppButton variant="secondary" type="button" :disabled="saving" @click="requestClose">Cancelar</AppButton><AppButton type="submit" :loading="saving">{{ mode === 'edit' ? 'Guardar cambios' : 'Publicar oferta' }}</AppButton></footer>
       </form>
     </section>
   </div>

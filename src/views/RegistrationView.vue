@@ -594,7 +594,7 @@ async function complete() {
       <RouterLink class="registration__brand" to="/" aria-label="Volver al acceso">
         <BrandLogo class="registration__logo" variant="white" />
       </RouterLink>
-      <span class="registration__divider" aria-hidden="true"></span>
+      <span class="registration__divider" aria-hidden="true" />
       <h1 class="registration__header-title">{{ registered ? 'Registro completado' : 'Registro de Postulante' }}</h1>
       <WizardStepper v-if="!registered" :steps="wizardSteps" :current="step" />
     </header>
@@ -820,7 +820,7 @@ async function complete() {
               <h4 class="manual-cv-section__minor-heading"><span class="manual-cv-section__icon manual-cv-section__icon--summary" aria-hidden="true"><UserRound :size="20" /></span> Perfil profesional</h4>
             </div>
             <AppField id="manualSummary" label="Resumen profesional">
-              <textarea id="manualSummary" v-model="manualCv.summary" class="app-field__textarea manual-cv-section__textarea" placeholder="Resume tu experiencia, fortalezas y objetivo laboral..."></textarea>
+              <textarea id="manualSummary" v-model="manualCv.summary" class="app-field__textarea manual-cv-section__textarea" placeholder="Resume tu experiencia, fortalezas y objetivo laboral..." />
             </AppField>
           </section>
 
@@ -837,7 +837,7 @@ async function complete() {
                 <label class="manual-cv-entry__grid-label">Hasta<input v-model="experience.endDate" class="manual-cv-entry__input manual-cv-section__input" type="month" :disabled="experience.current"></label>
               </div>
               <label class="manual-cv-entry__check manual-cv-entry__label"><input v-model="experience.current" class="manual-cv-entry__check-input manual-cv-entry__input manual-cv-section__input" type="checkbox"> Trabajo actual</label>
-              <label class="manual-cv-entry__label">Responsabilidades y logros<textarea v-model="experience.description" class="manual-cv-entry__textarea manual-cv-section__textarea" placeholder="Describe tareas, herramientas usadas y logros..."></textarea></label>
+              <label class="manual-cv-entry__label">Responsabilidades y logros<textarea v-model="experience.description" class="manual-cv-entry__textarea manual-cv-section__textarea" placeholder="Describe tareas, herramientas usadas y logros..." /></label>
               <button v-if="manualCv.experiences.length > 1" type="button" class="manual-cv-entry__remove" @click="removeExperience(index)"><Trash2 :size="13" /> Quitar</button>
             </article>
           </section>
@@ -865,8 +865,8 @@ async function complete() {
               <button v-if="!manualCv.showCompetencies" class="manual-cv-section__heading-button" type="button" @click="manualCv.showCompetencies = true"><Plus :size="14" aria-hidden="true" /> Agregar competencias</button>
             </div>
             <template v-if="manualCv.showCompetencies">
-              <label class="manual-cv-section__label">Habilidades técnicas<textarea v-model="manualCv.technicalSkills" class="manual-cv-section__textarea" placeholder="Ej: Excel, facturación, caja, atención al cliente, AutoCAD..."></textarea></label>
-              <label class="manual-cv-section__label">Cursos y certificaciones<textarea v-model="manualCv.certifications" class="manual-cv-section__textarea" placeholder="Indica cursos, certificaciones o capacitaciones relevantes..."></textarea></label>
+              <label class="manual-cv-section__label">Habilidades técnicas<textarea v-model="manualCv.technicalSkills" class="manual-cv-section__textarea" placeholder="Ej: Excel, facturación, caja, atención al cliente, AutoCAD..." /></label>
+              <label class="manual-cv-section__label">Cursos y certificaciones<textarea v-model="manualCv.certifications" class="manual-cv-section__textarea" placeholder="Indica cursos, certificaciones o capacitaciones relevantes..." /></label>
             </template>
           </section>
 
@@ -928,7 +928,7 @@ async function complete() {
         <AppButton v-if="step > (googleRegistration.pending ? 2 : 1)" class="registration-card__actions-app-button" variant="secondary" @click="previous">
           <ArrowLeft :size="14" aria-hidden="true" /> Anterior
         </AppButton>
-        <span v-else></span>
+        <span v-else />
         <AppButton v-if="step < 3" class="registration-card__actions-app-button" type="submit" :loading="busy">
           Continuar <ArrowRight :size="15" aria-hidden="true" />
         </AppButton>

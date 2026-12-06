@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
                 <span class="notification-dropdown__preview">{{ item.body }}</span>
                 <time v-if="formatDate(item.createdAt)" class="notification-dropdown__time" :datetime="String(item.createdAt)">{{ formatDate(item.createdAt) }}</time>
               </span>
-              <span v-if="item.unread" class="notification-dropdown__dot" aria-label="No leída"></span>
+              <span v-if="item.unread" class="notification-dropdown__dot" aria-label="No leída" />
             </button>
           </li>
         </ul>

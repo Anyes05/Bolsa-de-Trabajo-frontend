@@ -163,7 +163,7 @@ onMounted(load)
             </form>
             <ol class="subscription-timeline">
               <li v-for="entry in entries" :key="entry.id" class="subscription-timeline__item">
-                <span class="subscription-dot" :class="`subscription-dot--${entry.tipo.toLowerCase().replaceAll('_', '-')}`"></span>
+                <span class="subscription-dot" :class="`subscription-dot--${entry.tipo.toLowerCase().replaceAll('_', '-')}`" />
                 <div><h3 class="subscription-timeline__subheading">{{ labels[entry.tipo] }}</h3><time class="subscription-timeline__time" :datetime="entry.fecha">{{ formatDate(entry.fecha) }}</time><small v-if="entry.tipo === 'REINGRESO_PROGRAMADO'" class="subscription-timeline__note">{{ states[entry.estado] }}</small><small v-if="entry.origen === 'MIGRACION'" class="subscription-timeline__note">Fecha recuperada de los datos existentes</small></div>
               </li>
             </ol>

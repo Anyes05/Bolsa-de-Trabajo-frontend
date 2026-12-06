@@ -10,11 +10,14 @@ import { useServerList } from '../../composables/useServerList'
 import { offerService } from '../../services/offerService'
 import { emptyPage, type Page } from '../../services/pagination'
 import type { JobOffer, JobOfferPayload, RubroOption } from '../../services/types'
+import { closingDateLabel } from '../../utils/offerClosingDate'
 import { userFacingError } from '../../utils/userMessage'
 
 const sectors = ref<RubroOption[]>([])
 const catalogBusy = ref(false)
 const error = ref('')
+const formError = ref('')
+const saving = ref(false)
 /** Si el socio tiene alguna oferta (sin filtro); distingue "sin ofertas" de "ninguna en este estado". */
 const hasAnyOffer = ref(false)
 const formMode = ref<'create' | 'edit' | null>(null)
@@ -31,6 +34,15 @@ const statusLabels: Record<JobOffer['estado'], string> = {
   CERRADA: 'Cerrada',
   VENCIDA: 'Vencida',
 }
+/** Rótulos en plural de los filtros («Pausadas») y del subtítulo cuando hay más de una oferta. */
+const filterLabels: Record<'TODAS' | JobOffer['estado'], string> = {
+  TODAS: 'Todas',
+  ACTIVA: 'Activas',
+  PAUSADA: 'Pausadas',
+  CERRADA: 'Cerradas',
+  VENCIDA: 'Vencidas',
+}
+const statusFilters = ['TODAS', 'ACTIVA', 'PAUSADA', 'CERRADA', 'VENCIDA'] as const
 
 // Estado y paginación: los resuelve el backend (el socio solo recibe sus propias ofertas).
 const listado = useServerList<Page<JobOffer>>({
@@ -49,7 +61,8 @@ const busy = computed(() => catalogBusy.value || (listado.loading.value && !filt
 
 const subtitle = computed(() => {
   const total = listado.data.value.totalElements
-  return `${total} ${total === 1 ? 'oferta' : 'ofertas'}${statusFilter.value !== 'TODAS' ? ` · ${statusLabels[statusFilter.value]}` : ''}`
+  if (statusFilter.value === 'TODAS') return `${total} ${total === 1 ? 'oferta' : 'ofertas'}`
+  return total === 1 ? `1 oferta · ${statusLabels[statusFilter.value]}` : `${total} ofertas · ${filterLabels[statusFilter.value]}`
 })
 
 async function load() {
@@ -70,11 +83,13 @@ onMounted(load)
 function openCreate() {
   formMode.value = 'create'
   formOffer.value = null
+  formError.value = ''
 }
 
 function openEdit(offer: JobOffer) {
   formMode.value = 'edit'
   formOffer.value = { ...offer }
+  formError.value = ''
 }
 
 function closeForm() {
@@ -83,14 +98,20 @@ function closeForm() {
 }
 
 async function saveForm(offer: JobOfferPayload) {
-  error.value = ''
+  // Un segundo envío mientras se guarda publicaría la oferta dos veces.
+  if (saving.value) return
+  saving.value = true
+  formError.value = ''
   try {
     if (formOffer.value) await offerService.update(formOffer.value.id, offer)
     else await offerService.create(offer)
     closeForm()
     await load()
   } catch (exception) {
-    error.value = userFacingError(exception, 'guardar la oferta')
+    // El error va dentro del formulario: el aviso de la página queda tapado por la ventana.
+    formError.value = userFacingError(exception, 'guardar la oferta')
+  } finally {
+    saving.value = false
   }
 }
 
@@ -99,6 +120,9 @@ function applicationsLabel(total: number) {
 }
 
 async function setStatus(offer: JobOffer, status: JobOffer['estado']) {
+  // Cerrar no tiene vuelta atrás: el backend no deja reabrir ni editar una oferta cerrada.
+  if (status === 'CERRADA'
+    && !window.confirm(`¿Cerrar la oferta «${offer.titulo}»? Deja de recibir postulaciones y no se puede volver a abrir.`)) return
   error.value = ''
   try {
     await offerService.setStatus(offer.id, status)
@@ -107,10 +131,6 @@ async function setStatus(offer: JobOffer, status: JobOffer['estado']) {
   } catch (exception) {
     error.value = userFacingError(exception, 'cambiar el estado de la oferta')
   }
-}
-
-function displayStatus(status: JobOffer['estado']) {
-  return { ACTIVA: 'Activa', PAUSADA: 'Pausada', CERRADA: 'Cerrada', VENCIDA: 'Vencida' }[status]
 }
 </script>
 
@@ -131,14 +151,14 @@ function displayStatus(status: JobOffer['estado']) {
       <AppAlert v-if="error" tone="error">{{ error }}</AppAlert>
       <div class="offers-status-filters" aria-label="Filtrar ofertas por estado">
         <button
-          v-for="filter in (['TODAS', 'ACTIVA', 'PAUSADA', 'CERRADA', 'VENCIDA'] as const)"
+          v-for="filter in statusFilters"
           :key="filter"
           class="cash-filter offers-status-filters__cash-filter"
           :class="{ 'cash-filter--active': statusFilter === filter }"
           type="button"
           @click="statusFilter = filter"
         >
-          {{ filter === 'TODAS' ? 'Todas' : filter === 'ACTIVA' ? 'Activas' : statusLabels[filter] }}
+          {{ filterLabels[filter] }}
         </button>
       </div>
 
@@ -151,14 +171,15 @@ function displayStatus(status: JobOffer['estado']) {
         <div class="socio-offer-card__body">
           <header class="socio-offer-card__header">
             <h2 class="socio-offer-card__header-heading">{{ offer.titulo }}</h2>
-            <span class="socio-offer-card__status">{{ displayStatus(offer.estado) }}</span>
+            <span class="socio-offer-card__status">{{ statusLabels[offer.estado] }}</span>
           </header>
           <p class="socio-offer-card__meta">
             <span>{{ offer.rubro }}</span>
             <span>{{ offer.zona || 'Sin zona' }}</span>
             <span>{{ availabilityLabels[offer.disponibilidadHoraria] }}</span>
             <span v-if="offer.salario">{{ offer.salario }}</span>
-            <span>{{ offer.fechaCierre || 'Indefinida' }}</span>
+            <span>{{ closingDateLabel(offer.fechaCierre) }}</span>
+            <span>{{ offer.vacantes }} {{ offer.vacantes === 1 ? 'vacante' : 'vacantes' }}</span>
           </p>
           <p class="socio-offer-card__text">{{ offer.descripcion }}</p>
           <p v-if="offer.mostrarNombreEmpresa === false" class="socio-offer-card__meta">Nombre de la empresa reservado para postulantes.</p>
@@ -216,6 +237,8 @@ function displayStatus(status: JobOffer['estado']) {
         :offer="formOffer"
         :sectors="sectors"
         :admin-mode="false"
+        :error="formError"
+        :saving="saving"
         @close="closeForm"
         @save="saveForm"
       />

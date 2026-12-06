@@ -149,7 +149,7 @@ function logout() {
             <ProfileAvatar class="admin-topbar__avatar" :src="auth.photoUrl" :initials="avatarInitials" />
             <input class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Cambiar foto de perfil" :disabled="uploadingPhoto" @change="onPhotoChange">
           </label>
-          <button class="shell-exit" type="button" @click="logout">
+          <button class="shell-exit" type="button" aria-label="Cerrar sesión" @click="logout">
             <span class="shell-exit__label">Cerrar sesión</span>
             <LogOut :size="17" aria-hidden="true" />
           </button>

@@ -468,7 +468,7 @@ onMounted(loadDisponibilidad)
     </section>
 
     <div v-if="editing" class="modal" aria-modal="true" aria-labelledby="edit-profile-title">
-      <div class="modal__backdrop" @click="editing = null"></div>
+      <div class="modal__backdrop" @click="editing = null" />
       <section class="modal__panel modal__panel--large">
         <header class="modal__header"><h3 id="edit-profile-title" class="modal__header-subheading">{{ editing.id ? 'Editar perfil profesional' : 'Agregar perfil profesional' }}</h3><button type="button" class="modal__close" aria-label="Cerrar" @click="editing = null">×</button></header>
         <div class="modal__form-grid profile-editor">
@@ -481,7 +481,7 @@ onMounted(loadDisponibilidad)
           </label>
           <label class="profile-editor__label">Libreta de conducir<input v-model="editing.libreta" class="profile-editor__input" maxlength="120" placeholder="Ej. Cat. A, G2"></label>
           <label class="profile-editor__label">Detalle del último empleo *<input v-model="editing.ultimoEmpleo" class="profile-editor__input"></label>
-          <label class="profile-editor__label">Resumen de experiencia laboral y presentación *<textarea v-model="editing.descripcionExperiencia" class="profile-editor__textarea"></textarea></label>
+          <label class="profile-editor__label">Resumen de experiencia laboral y presentación *<textarea v-model="editing.descripcionExperiencia" class="profile-editor__textarea" /></label>
           <label class="modal__checkbox profile-editor__label">
             <input v-model="editing.visible" class="modal__checkbox-input" type="checkbox">
             <span>{{ disponibilidad?.busquedaPausada ? 'Habilitar este perfil para cuando reanude mi búsqueda' : 'Perfil visible para socios en la bolsa de empleo' }}</span>

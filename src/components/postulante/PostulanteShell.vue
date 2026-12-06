@@ -160,7 +160,7 @@ function logout() {
             <span class="postulante-header__identity-role">{{ auth.role || 'POSTULANTE' }}</span>
           </div>
           <ProfileAvatar class="postulante-header__avatar" :src="auth.photoUrl" :initials="initials(auth.fullName || auth.email || 'Postulante')" />
-          <button type="button" class="shell-exit" @click="logout">
+          <button type="button" class="shell-exit" aria-label="Cerrar sesión" @click="logout">
             <span class="shell-exit__label">Cerrar sesión</span>
             <LogOut :size="17" aria-hidden="true" />
           </button>

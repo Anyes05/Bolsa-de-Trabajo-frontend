@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
@@ -9,6 +9,7 @@ import { offerService } from '../../services/offerService'
 import type { JobOffer, JobOfferPayload, RubroOption } from '../../services/types'
 import type { Page } from '../../services/pagination'
 import { pageOf } from '../../test/pages'
+import { closingDateLabel } from '../../utils/offerClosingDate'
 
 // Doble del backend: filtra por estado como OfertaEmpleoController.page; setStatus modifica su estado.
 let db: JobOffer[] = []
@@ -61,9 +62,15 @@ function diferido<T>() {
 
 describe('gestión de ofertas del socio', () => {
   let router: Router
+  let confirmar: ReturnType<typeof vi.spyOn>
+
+  afterEach(() => {
+    confirmar.mockRestore()
+  })
 
   beforeEach(async () => {
     vi.resetAllMocks()
+    confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true)
     vi.mocked(offerService.listRubros).mockResolvedValue(rubros)
     router = createRouter({
       history: createMemoryHistory(),
@@ -100,7 +107,7 @@ describe('gestión de ofertas del socio', () => {
     pendiente.resolve(pageOf([
       oferta(1, 'ACTIVA'),
       oferta(2, 'PAUSADA', { zona: null, salario: null, fechaCierre: null, mostrarNombreEmpresa: false, postulaciones: 1, disponibilidadHoraria: 'PART_TIME' }),
-      oferta(3, 'CERRADA', { disponibilidadHoraria: 'INDEFINIDO' }),
+      oferta(3, 'CERRADA', { disponibilidadHoraria: 'INDEFINIDO', vacantes: 3 }),
       oferta(4, 'VENCIDA'),
     ]))
     await flushPromises()
@@ -113,6 +120,8 @@ describe('gestión de ofertas del socio', () => {
     expect(activa.find('.socio-offer-card__meta').text()).toContain('Centro')
     expect(activa.find('.socio-offer-card__meta').text()).toContain('Tiempo completo')
     expect(activa.find('.socio-offer-card__meta').text()).toContain('$30.000')
+    expect(activa.find('.socio-offer-card__meta').text()).toContain(closingDateLabel('2026-12-31'))
+    expect(activa.find('.socio-offer-card__meta').text()).toContain('1 vacante')
     expect(activa.find('.socio-offer-card__apps').text()).toBe('2 postulaciones')
     expect(activa.find('.socio-offer-card__apps').attributes('href')).toBe('/ofertas/1')
     expect(activa.find('.socio-offer-card__pause').exists()).toBe(true)
@@ -123,7 +132,7 @@ describe('gestión de ofertas del socio', () => {
     const meta = pausada.find('.socio-offer-card__meta').text()
     expect(meta).toContain('Sin zona')
     expect(meta).toContain('Part-time')
-    expect(meta).toContain('Indefinida')
+    expect(meta).toContain('Sin fecha de cierre')
     expect(pausada.text()).toContain('Nombre de la empresa reservado para postulantes.')
     expect(pausada.find('.socio-offer-card__apps').text()).toBe('1 postulación')
     expect(pausada.find('.socio-offer-card__resume').exists()).toBe(true)
@@ -131,32 +140,35 @@ describe('gestión de ofertas del socio', () => {
     const cerrada = tarjeta(wrapper, 3)
     expect(cerrada.find('.socio-offer-card__status').text()).toBe('Cerrada')
     expect(cerrada.find('.socio-offer-card__meta').text()).toContain('Cualquier horario')
+    expect(cerrada.find('.socio-offer-card__meta').text()).toContain('3 vacantes')
     expect(cerrada.findAll('.socio-offer-card__actions button')).toHaveLength(0)
     expect(tarjeta(wrapper, 4).find('.socio-offer-card__status').text()).toBe('Vencida')
+    // La vencida tiene su propio modificador (con estilo de oferta terminada).
+    expect(tarjeta(wrapper, 4).classes()).toContain('socio-offer-card--vencida')
   })
 
   it('pide al servidor el estado elegido y ajusta el subtítulo', async () => {
     servidor([oferta(1, 'ACTIVA'), oferta(2, 'ACTIVA'), oferta(3, 'PAUSADA')])
     const wrapper = await montar()
     const filtros = wrapper.findAll('.cash-filter')
-    expect(filtros.map((filtro) => filtro.text())).toEqual(['Todas', 'Activas', 'Pausada', 'Cerrada', 'Vencida'])
+    expect(filtros.map((filtro) => filtro.text())).toEqual(['Todas', 'Activas', 'Pausadas', 'Cerradas', 'Vencidas'])
     expect(filtros[0]!.classes()).toContain('cash-filter--active')
 
     await filtros[1]!.trigger('click')
     await flushPromises()
     expect(offerService.list).toHaveBeenLastCalledWith({ estado: 'ACTIVA', page: 0 })
-    expect(subtitulo(wrapper)).toBe('2 ofertas · Activa')
+    expect(subtitulo(wrapper)).toBe('2 ofertas · Activas')
     expect(filtros[1]!.classes()).toContain('cash-filter--active')
     await filtros[2]!.trigger('click')
     await flushPromises()
     expect(subtitulo(wrapper)).toBe('1 oferta · Pausada')
     await filtros[3]!.trigger('click')
     await flushPromises()
-    expect(subtitulo(wrapper)).toBe('0 ofertas · Cerrada')
+    expect(subtitulo(wrapper)).toBe('0 ofertas · Cerradas')
     expect(wrapper.text()).toContain('No hay ofertas en este estado.')
     await filtros[4]!.trigger('click')
     await flushPromises()
-    expect(subtitulo(wrapper)).toBe('0 ofertas · Vencida')
+    expect(subtitulo(wrapper)).toBe('0 ofertas · Vencidas')
     await filtros[0]!.trigger('click')
     await flushPromises()
     expect(subtitulo(wrapper)).toBe('3 ofertas')
@@ -215,11 +227,11 @@ describe('gestión de ofertas del socio', () => {
     modal.vm.$emit('save', payload)
     await flushPromises()
     expect(offerService.update).toHaveBeenCalledWith(1, payload)
-    // Ante el error el formulario queda abierto y no se recarga el listado.
+    // Ante el error el formulario queda abierto, con el aviso adentro, y no se recarga el listado.
     expect(offerService.list).toHaveBeenCalledTimes(1)
-    expect(wrapper.text()).toContain('Título duplicado')
     modal = wrapper.findComponent(OfferFormModal)
     expect(modal.exists()).toBe(true)
+    expect(modal.find('.app-alert').text()).toContain('Título duplicado')
 
     modal.vm.$emit('save', payload)
     await flushPromises()
@@ -228,7 +240,27 @@ describe('gestión de ofertas del socio', () => {
     expect(offerService.list).toHaveBeenCalledTimes(2)
 
     await tarjeta(wrapper, 1).find('.socio-offer-card__edit').trigger('click')
+    expect(wrapper.findComponent(OfferFormModal).props('error')).toBe('')
     wrapper.findComponent(OfferFormModal).vm.$emit('close')
+    await flushPromises()
+    expect(wrapper.findComponent(OfferFormModal).exists()).toBe(false)
+  })
+
+  it('no publica dos veces si el formulario se envía mientras se guarda', async () => {
+    vi.mocked(offerService.list).mockResolvedValue(pageOf([]))
+    const alta = diferido<JobOffer>()
+    vi.mocked(offerService.create).mockReturnValueOnce(alta.promise)
+    const wrapper = await montar()
+
+    await wrapper.find('.acciones button').trigger('click')
+    const modal = wrapper.findComponent(OfferFormModal)
+    modal.vm.$emit('save', payload)
+    modal.vm.$emit('save', payload)
+    await flushPromises()
+    expect(offerService.create).toHaveBeenCalledTimes(1)
+    expect(modal.props('saving')).toBe(true)
+
+    alta.resolve(oferta(9, 'ACTIVA'))
     await flushPromises()
     expect(wrapper.findComponent(OfferFormModal).exists()).toBe(false)
   })
@@ -246,6 +278,14 @@ describe('gestión de ofertas del socio', () => {
     await flushPromises()
     expect(offerService.setStatus).toHaveBeenLastCalledWith(2, 'ACTIVA')
     expect(tarjeta(wrapper, 2).find('.socio-offer-card__status').text()).toBe('Activa')
+
+    // Pausar y reactivar no piden confirmación; cerrar sí, porque no tiene vuelta atrás.
+    expect(confirmar).not.toHaveBeenCalled()
+    confirmar.mockReturnValueOnce(false)
+    await tarjeta(wrapper, 2).find('.socio-offer-card__close').trigger('click')
+    await flushPromises()
+    expect(confirmar).toHaveBeenLastCalledWith(expect.stringContaining('«Oferta 2»'))
+    expect(offerService.setStatus).toHaveBeenLastCalledWith(2, 'ACTIVA')
 
     await tarjeta(wrapper, 2).find('.socio-offer-card__close').trigger('click')
     await flushPromises()

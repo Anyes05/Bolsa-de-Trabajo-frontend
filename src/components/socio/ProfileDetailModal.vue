@@ -37,7 +37,7 @@ onUnmounted(() => {
 
 <template>
   <dialog open class="profile-modal" aria-modal="true" :aria-labelledby="`profile-modal-title-${profile.id}`">
-    <div class="profile-modal__backdrop" @click="emit('close')"></div>
+    <div class="profile-modal__backdrop" @click="emit('close')" />
     <section class="profile-modal__panel">
       <header class="profile-modal__header">
         <div class="profile-modal__heading">

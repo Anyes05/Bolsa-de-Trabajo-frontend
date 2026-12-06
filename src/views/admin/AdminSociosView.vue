@@ -415,7 +415,7 @@ async function resetClave() {
           </fieldset>
           <fieldset class="new-company-form__wide socio-reset-clave admin-modal__card-fieldset new-company-form__fieldset">
             <legend class="admin-modal__card-legend new-company-form__legend socio-reset-clave__legend">Restablecer clave provisional</legend>
-            <p class="admin-modal__card-text socio-reset-clave__text">Se genera una clave temporal a partir de la razón social. El socio debe cambiarla dentro de las 24 horas desde que se le envía o se restablece; si vence, hay que generar una nueva.</p>
+            <p class="admin-modal__card-text socio-reset-clave__text">Se genera una clave temporal al azar. El socio debe cambiarla dentro de las 24 horas desde que se le envía o se restablece; si vence, hay que generar una nueva.</p>
             <button class="company-edit socio-reset-clave__company-edit" type="button" :disabled="resetBusy" :class="{ 'loading-indicator': resetBusy }" :aria-busy="resetBusy || undefined" @click="resetClave">
               {{ resetBusy ? 'Generando...' : 'Generar nueva clave' }}
             </button>

@@ -17,7 +17,7 @@ const props = withDefaults(defineProps<{
   companyName?: string
   companyInitials?: string
   companyRole?: string
-  activeNav?: 'bolsa' | 'ofertas' | 'directorio' | 'notificaciones' | 'perfil'
+  activeNav: 'bolsa' | 'ofertas' | 'directorio' | 'notificaciones' | 'perfil'
 }>(), {
   companyName: '',
   companyInitials: 'S',
@@ -188,7 +188,7 @@ function closeOpenedModal() {
               <span class="socio-header__identity-role">{{ shownCompany.roleLabel }}</span>
             </div>
             <ProfileAvatar class="socio-header__avatar" :src="auth.photoUrl" :initials="shownCompany.initials" />
-            <button type="button" class="shell-exit" @click="logout">
+            <button type="button" class="shell-exit" aria-label="Cerrar sesión" @click="logout">
               <span class="shell-exit__label">Cerrar sesión</span>
               <LogOut :size="17" aria-hidden="true" />
             </button>

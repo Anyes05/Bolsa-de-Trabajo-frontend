@@ -169,7 +169,7 @@ onMounted(load)
         </button>
         <div class="socio-application-card__status" :class="`socio-application-card__status--${application.status.toLowerCase()}`">
           <label class="socio-application-card__status-label">
-            <span class="sr-only socio-application-card__status-text">Estado de {{ application.fullName }}</span>
+            <span class="visually-hidden">Estado de {{ application.fullName }}</span>
             <select class="socio-application-card__status-select" :value="application.status" :disabled="savingId === application.id" @change="updateStatus(application, $event)">
               <option v-for="status in allowedNextStatuses(application.status)" :key="status" :value="status">{{ statusLabels[status] }}</option>
             </select>

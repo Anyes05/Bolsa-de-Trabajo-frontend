@@ -177,8 +177,9 @@ onMounted(loadProfiles)
       label="Paginación de postulantes"
       @change="listado.goTo"
     />
-    <ProfileDetailModal class="profile-modal--page"
+    <ProfileDetailModal
       v-if="selectedProfile"
+      class="profile-modal--page"
       :profile="selectedProfile"
       :cvs="selectedCvs"
       :loading-cvs="loadingCvs"

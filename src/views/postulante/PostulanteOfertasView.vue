@@ -176,7 +176,7 @@ useRefreshOnReturn(refreshApplications)
           <p class="offer-card__description">{{ offer.descripcion }}</p>
           <footer class="offer-card__footer">
             <p v-if="applicationByOffer.get(offer.id)" class="offer-card__applied">Ya te postulaste el {{ formatDate(applicationByOffer.get(offer.id)!.fecha) }}</p>
-            <span v-else></span>
+            <span v-else />
             <AppButton
               :variant="applicationByOffer.has(offer.id) ? 'secondary' : 'primary'"
               :disabled="applicationByOffer.has(offer.id) || loading"
@@ -221,7 +221,7 @@ useRefreshOnReturn(refreshApplications)
     </section>
 
     <div v-if="showModal && selectedOffer" class="modal" aria-modal="true" aria-labelledby="apply-modal-title">
-      <div class="modal__backdrop" @click="closeApplyModal"></div>
+      <div class="modal__backdrop" @click="closeApplyModal" />
       <section class="modal__panel">
         <header class="modal__header">
           <h3 id="apply-modal-title" class="modal__header-subheading">Seleccionar Perfil</h3>

@@ -151,4 +151,24 @@ describe('modal de oferta laboral', () => {
     expect(quitar).toHaveBeenCalledWith('keydown', expect.any(Function))
     quitar.mockRestore()
   })
+
+  it('muestra el error de guardado dentro del formulario', async () => {
+    const wrapper = montar()
+    expect(wrapper.find('.app-alert').exists()).toBe(false)
+    await wrapper.setProps({ error: 'La fecha de cierre no puede estar en el pasado' })
+    expect(wrapper.find('.offer-form .app-alert').text()).toContain('La fecha de cierre no puede estar en el pasado')
+  })
+
+  it('mientras guarda no se puede reenviar ni cerrar', async () => {
+    const wrapper = montar({ saving: true })
+    const enviar = wrapper.find('.offer-form__actions button[type="submit"]')
+    expect(enviar.attributes('disabled')).toBeDefined()
+    expect(enviar.attributes('aria-busy')).toBe('true')
+    expect(wrapper.find('.offer-form__actions button[type="button"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.offer-form-modal__close').attributes('disabled')).toBeDefined()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await wrapper.find('.offer-form-modal__backdrop').trigger('click')
+    expect(wrapper.emitted('close')).toBeUndefined()
+  })
 })

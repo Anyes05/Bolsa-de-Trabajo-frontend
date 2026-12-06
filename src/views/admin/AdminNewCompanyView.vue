@@ -168,7 +168,7 @@ async function sendCredentialsMail() {
       <div class="new-company-form">
         <label class="new-company-form__wide new-company-form__label">Clave provisional generada
           <PasswordInput input-class="new-company-form__input" :model-value="createdSocio.passwordProvisional ?? ''" readonly autocomplete="off" />
-          <small class="new-company-form__note">Se generó automáticamente a partir de la razón social.</small>
+          <small class="new-company-form__note">Se generó automáticamente y al azar.</small>
         </label>
         <p class="new-company-form__wide">
           Al dar de alta se intenta enviar automáticamente las credenciales a

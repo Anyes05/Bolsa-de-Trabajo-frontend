@@ -22,6 +22,17 @@ export default [
       '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
       'vue/multi-word-component-names': 'off',
       'vue/max-attributes-per-line': 'off',
+      // Formato: su corrección automática mete saltos de línea dentro de elementos en línea
+      // (<strong>, <a>, <span>…) y eso agrega espacios visibles en el texto (p. ej. antes de una coma).
+      'vue/singleline-html-element-content-newline': 'off',
+    },
+  },
+  {
+    // Las pruebas definen componentes falsos (stubs) en el mismo archivo, con props opcionales.
+    files: ['**/*.spec.ts'],
+    rules: {
+      'vue/one-component-per-file': 'off',
+      'vue/require-default-prop': 'off',
     },
   },
 ]

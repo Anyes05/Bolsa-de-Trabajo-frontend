@@ -210,7 +210,7 @@ onMounted(load)
     </section>
 
     <div v-if="deleteOpen" class="modal" aria-modal="true" aria-labelledby="delete-account-title">
-      <div class="modal__backdrop" @click="closeDelete"></div>
+      <div class="modal__backdrop" @click="closeDelete" />
       <section class="modal__panel">
         <header class="modal__header">
           <h3 id="delete-account-title" class="modal__header-subheading">Eliminar cuenta</h3>

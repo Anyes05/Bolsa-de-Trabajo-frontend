@@ -78,7 +78,7 @@ describe('modal para notificar al postulante', () => {
   it('con varias postulaciones exige elegir una oferta', async () => {
     const wrapper = montar({ applications: [postulacion(1), postulacion(2)] })
     expect(wrapper.findAll('option').map((option) => option.text())).toEqual([
-      'Seleccione una oferta', 'Oferta 1 — Perfil 1 · Recibida', 'Oferta 2 — Perfil 2 · Recibida',
+      'Elegí una oferta', 'Oferta 1 — Perfil 1 · Recibida', 'Oferta 2 — Perfil 2 · Recibida',
     ])
     expect(botones(wrapper).seleccionado.attributes('disabled')).toBeDefined()
     // Un click sobre el botón deshabilitado forzado no emite nada.

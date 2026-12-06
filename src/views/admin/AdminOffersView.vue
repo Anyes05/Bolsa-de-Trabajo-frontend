@@ -9,12 +9,15 @@ import { useServerList } from '../../composables/useServerList'
 import { offerService } from '../../services/offerService'
 import { emptyPage, type Page } from '../../services/pagination'
 import type { ActiveSocioOption, JobOffer, JobOfferPayload } from '../../services/types'
+import { closingDateLabel } from '../../utils/offerClosingDate'
 import { userFacingError } from '../../utils/userMessage'
 
 const sectors = ref<{ id: number; nombreRubro: string }[]>([])
 const socios = ref<ActiveSocioOption[]>([])
 const catalogLoading = ref(false)
 const error = ref('')
+const formError = ref('')
+const saving = ref(false)
 const modalOpen = ref(false)
 const selectedOffer = ref<JobOffer | null>(null)
 const search = ref('')
@@ -55,27 +58,38 @@ async function loadData() {
 
 function openCreate() {
   selectedOffer.value = null
+  formError.value = ''
   modalOpen.value = true
 }
 
 function openEdit(offer: JobOffer) {
   selectedOffer.value = offer
+  formError.value = ''
   modalOpen.value = true
 }
 
 async function saveOffer(payload: JobOfferPayload) {
-  error.value = ''
+  // Un segundo envío mientras se guarda publicaría la oferta dos veces.
+  if (saving.value) return
+  saving.value = true
+  formError.value = ''
   try {
     if (selectedOffer.value) await offerService.update(selectedOffer.value.id, payload)
     else await offerService.create(payload)
     modalOpen.value = false
     await loadData()
   } catch (cause) {
-    error.value = userFacingError(cause, 'guardar la oferta')
+    // El error va dentro del formulario: el aviso de la página queda tapado por la ventana.
+    formError.value = userFacingError(cause, 'guardar la oferta')
+  } finally {
+    saving.value = false
   }
 }
 
 async function changeStatus(offer: JobOffer, status: JobOffer['estado']) {
+  // Cerrar no tiene vuelta atrás: el backend no deja reabrir ni editar una oferta cerrada.
+  if (status === 'CERRADA'
+    && !window.confirm(`¿Cerrar la oferta «${offer.titulo}»? Deja de recibir postulaciones y no se puede volver a abrir.`)) return
   error.value = ''
   try {
     await offerService.setStatus(offer.id, status)
@@ -87,6 +101,10 @@ async function changeStatus(offer: JobOffer, status: JobOffer['estado']) {
 
 const statusLabels: Record<JobOffer['estado'], string> = {
   ACTIVA: 'Activa', PAUSADA: 'Pausada', CERRADA: 'Cerrada', VENCIDA: 'Vencida',
+}
+/** Rótulos en plural de los filtros, como en «Mis ofertas» del socio. */
+const filterLabels: Record<string, string> = {
+  TODAS: 'Todas', ACTIVA: 'Activas', PAUSADA: 'Pausadas', CERRADA: 'Cerradas', VENCIDA: 'Vencidas',
 }
 const availabilityLabels: Record<JobOffer['disponibilidadHoraria'], string> = {
   FULL_TIME: 'Tiempo completo', PART_TIME: 'Part-time', INDEFINIDO: 'Cualquier horario',
@@ -116,7 +134,9 @@ onMounted(loadData)
           :class="{ 'cash-filter--active': statusFilter === filter }"
           type="button"
           @click="statusFilter = filter"
-        >{{ filter === 'TODAS' ? 'Todas' : filter === 'ACTIVA' ? 'Activas' : statusLabels[filter as JobOffer['estado']] }}</button>
+        >
+          {{ filterLabels[filter] }}
+        </button>
       </div>
     </div>
 
@@ -139,7 +159,7 @@ onMounted(loadData)
             <span>{{ offer.zona || 'Sin zona' }}</span>
             <span>{{ availabilityLabels[offer.disponibilidadHoraria] }}</span>
             <span v-if="offer.salario">{{ offer.salario }}</span>
-            <span>{{ offer.fechaCierre || 'Indefinida' }}</span>
+            <span>{{ closingDateLabel(offer.fechaCierre) }}</span>
             <span>{{ offer.vacantes }} {{ offer.vacantes === 1 ? 'vacante' : 'vacantes' }}</span>
           </p>
           <p class="socio-offer-card__text">{{ offer.descripcion }}</p>
@@ -179,6 +199,8 @@ onMounted(loadData)
       :admin-mode="true"
       :sectors="sectors"
       :socios="socios"
+      :error="formError"
+      :saving="saving"
       @close="modalOpen = false"
       @save="saveOffer"
     />

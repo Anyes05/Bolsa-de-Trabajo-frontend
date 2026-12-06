@@ -44,7 +44,7 @@ onUnmounted(() => {
 
 <template>
   <dialog open class="profile-modal" aria-modal="true" aria-labelledby="applicant-contact-modal-title">
-    <div class="profile-modal__backdrop" @click="!loading && emit('close')"></div>
+    <div class="profile-modal__backdrop" @click="!loading && emit('close')" />
     <section class="profile-modal__panel">
       <header class="profile-modal__header">
         <div class="profile-modal__heading">
@@ -59,13 +59,13 @@ onUnmounted(() => {
       <div class="profile-modal__body">
         <section class="profile-modal__block">
           <h3 class="profile-modal__block-subheading">Resultado del proceso</h3>
-          <p class="profile-modal__block-text">Seleccione la oferta laboral y el resultado que desea comunicar. «Seleccionado» pasa la postulación a Contactada y «No seleccionado», a Descartada. El postulante recibirá un correo y una notificación con los datos de la vacante y de su empresa.</p>
+          <p class="profile-modal__block-text">Elegí la oferta laboral y el resultado que querés comunicar. «Seleccionado» pasa la postulación a Contactada y «No seleccionado», a Descartada. El postulante recibirá un correo y una notificación con los datos de la vacante y de tu empresa.</p>
           <p v-if="loadingApplications" class="loading-indicator profile-modal__block-text" role="status">Cargando postulaciones...</p>
-          <AppAlert v-else-if="!applications.length && !error" text-class="profile-modal__block-text" tone="info">Este postulante no tiene postulaciones disponibles a ofertas de su empresa.</AppAlert>
+          <AppAlert v-else-if="!applications.length && !error" text-class="profile-modal__block-text" tone="info">Este postulante no tiene postulaciones disponibles a ofertas de tu empresa.</AppAlert>
           <label v-else-if="applications.length" class="contact-offer">
             Oferta laboral
             <select v-model="selectedOfferId" class="contact-offer__select" :disabled="loading || loadingApplications">
-              <option disabled value="">Seleccione una oferta</option>
+              <option disabled value="">Elegí una oferta</option>
               <option v-for="application in applications" :key="application.ofertaId" :value="application.ofertaId">
                 {{ application.ofertaTitulo }} — {{ application.perfilNombre }} · {{ applicationStatusLabels[application.estado] }}
               </option>

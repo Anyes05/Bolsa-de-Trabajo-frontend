@@ -1586,3 +1586,42 @@ textarea:focus {
 .personal-profile__form-label {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* ---- Encabezado con un título largo ----
+   Los botones del encabezado («Publicar oferta», «Volver», «Cerrar sesión») y el avatar no se
+   achican: antes partían el rótulo en dos renglones y aplastaban el ícono. Cede el título, que corta
+   por palabras, y el nombre de la empresa. */
+.socio-header__actions > .app-button,
+.shell-exit,
+.admin-topbar__avatar,
+.socio-header__avatar,
+.postulante-header__avatar {
+  flex-shrink: 0;
+}
+
+.socio-header__actions > .app-button,
+.shell-exit,
+.socio-header__identity-role {
+  white-space: nowrap;
+}
+
+/* Pantallas medianas (981 a 1180 px): el nombre de la empresa y el rol se ocultan, como en el teléfono;
+   si no, el título quedaba en una columna de 120 px y cortaba palabras («Laborale-s»). El avatar sigue
+   identificando la cuenta. */
+@media (min-width: 981px) and (max-width: 1180px) {
+  .socio-header__identity {
+    display: none;
+  }
+}
+
+/* Mi perfil (socio): en una fila de dos campos, el que no tiene ayuda debajo no estira sus renglones;
+   antes «Repetir contraseña» quedaba 26 px más abajo que «Nueva contraseña». */
+.socio-profile__card-label {
+  align-content: start;
+}
+
+/* Oferta cerrada o vencida: no tiene botones y el bloque de acciones vacío dejaba un hueco al pie de la
+   tarjeta en el teléfono. En escritorio no cambia nada: la columna de acciones tiene ancho fijo. */
+.socio-offer-card__actions:empty {
+  display: none;
+}

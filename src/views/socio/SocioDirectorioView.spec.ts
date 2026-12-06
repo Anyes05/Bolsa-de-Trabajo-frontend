@@ -128,6 +128,7 @@ describe('directorio de socios para directivos', () => {
     await waitForSearch()
     expect(socioDirectorioService.list).toHaveBeenLastCalledWith({ q: 'luz@', estado: null, page: 0 })
     expect(nombres()).toEqual(['Farmacia Luz'])
+    expect(wrapper.find('.socio-directory__count').text()).toBe('1 socio')
     await buscador.setValue('inexistente')
     await waitForSearch()
     expect(nombres()).toEqual([])

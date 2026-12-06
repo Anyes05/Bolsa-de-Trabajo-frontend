@@ -694,7 +694,7 @@ function paymentLabel(method: MetodoPago | null) {
           <label class="cash-amount">Monto recibido<input v-model="receivedAmount" class="cash-amount__input" type="number" min="0.01" max="9999999999.99" step="0.01" :disabled="chargeLoading || chargeBusy"></label>
           <p v-if="validAmount(receivedAmount)" class="account-result" role="status">Saldo después del pago: <strong>{{ balanceLabel(balanceAfterPayment) }}</strong></p>
           <label class="cash-payment-detail">Referencia de cobranza<input v-model="externalReference" class="cash-payment-detail__input" maxlength="80" placeholder="Opcional"></label>
-          <label class="cash-payment-detail">Observaciones<textarea v-model="paymentNotes" class="cash-payment-detail__textarea" maxlength="2000" placeholder="Opcional"></textarea></label>
+          <label class="cash-payment-detail">Observaciones<textarea v-model="paymentNotes" class="cash-payment-detail__textarea" maxlength="2000" placeholder="Opcional" /></label>
           <dl class="cash-receipt-detail"><div class="cash-receipt-detail__box"><dt class="cash-receipt-detail__term">Socio N°</dt><dd class="cash-receipt-detail__value">#S{{ String(selectedCompany.socioId).padStart(3, '0') }}</dd></div><div class="cash-receipt-detail__box"><dt class="cash-receipt-detail__term">RUT / Cédula</dt><dd class="cash-receipt-detail__value">{{ rutCedula(selectedCompany) }}</dd></div></dl>
           <AppAlert v-if="chargeError">{{ chargeError }}</AppAlert>
         </div>

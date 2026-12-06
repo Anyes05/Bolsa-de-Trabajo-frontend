@@ -58,7 +58,7 @@ function openNotice(item: SocioNotificationItem) {
             <span class="socio-notification-card__read">Ver completo</span>
           </div>
         </div>
-        <span v-if="item.unread" class="socio-notification-card__dot" aria-label="No leída"></span>
+        <span v-if="item.unread" class="socio-notification-card__dot" aria-label="No leída" />
       </article>
     </section>
   </SocioShell>

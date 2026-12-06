@@ -1730,7 +1730,8 @@ button:disabled {
   border-left: 6px solid var(--t-line-8b93a0);
 }
 
-.socio-offer-card--cerrada {
+.socio-offer-card--cerrada,
+.socio-offer-card--vencida {
   border-left: 6px solid var(--t-line-c45b5b);
 }
 
@@ -1764,7 +1765,8 @@ button:disabled {
   color: var(--t-fg-5d6879);
 }
 
-.socio-offer-card--cerrada .socio-offer-card__status {
+.socio-offer-card--cerrada .socio-offer-card__status,
+.socio-offer-card--vencida .socio-offer-card__status {
   background: var(--t-bg-fff0f0);
   color: var(--t-fg-b42318);
 }
@@ -2016,16 +2018,6 @@ button:disabled {
   flex-shrink: 0;
 }
 
-.socio-application-card__status-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 4px 8px;
-}
-
 .socio-application-card__status-select {
   max-width: 150px;
   border: 1px solid var(--t-line-d8dee7);
@@ -2040,16 +2032,6 @@ button:disabled {
 
 .socio-application-card__status-select:disabled {
   opacity: 0.65;
-}
-
-.socio-application-card__status--contactada .socio-application-card__status-text {
-  background: var(--t-bg-edf8f1);
-  color: var(--t-fg-0b7a40);
-}
-
-.socio-application-card__status--pendiente .socio-application-card__status-text {
-  background: var(--t-bg-eef0f3);
-  color: var(--t-fg-5d6879);
 }
 
 .socio-application-card__status-time {

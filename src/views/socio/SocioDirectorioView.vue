@@ -97,7 +97,7 @@ function statusLabel(value: EstadoMorosidad) {
           </select>
         </label>
         <span class="socio-directory__count">
-          {{ listado.data.value.totalElements }} socios
+          {{ listado.data.value.totalElements }} {{ listado.data.value.totalElements === 1 ? 'socio' : 'socios' }}
         </span>
       </div>
 
