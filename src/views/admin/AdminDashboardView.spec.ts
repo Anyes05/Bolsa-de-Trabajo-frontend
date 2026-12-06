@@ -6,6 +6,7 @@ import AdminDashboardView from './AdminDashboardView.vue'
 import { SEARCH_DEBOUNCE_MS } from '../../composables/useServerList'
 import { cajaService, type CajaCuentasParams } from '../../services/cajaService'
 import { cajaExcelService } from '../../services/cajaExcelService'
+import { ApiRequestError } from '../../services/http'
 import type { Page } from '../../services/pagination'
 import type { CajaResumen, CuentaCaja, EstadoMorosidad, HistorialCaja, MovimientoCaja, ReintegroProgramado } from '../../services/types'
 
@@ -931,6 +932,51 @@ describe('control de caja del administrador', () => {
       await flushPromises()
       await modalReintegros(wrapper).find('#expense-tab-gastos').trigger('click')
       expect(modalReintegros(wrapper).find('.expense-pending').text()).toContain('Timbre')
+    })
+
+    it('«Volver» cierra la confirmación de un pendiente y, si cancelarlo falla, lo informa y lo conserva', async () => {
+      const pendiente: ReintegroProgramado = { id: 3, concepto: 'Gasto trámite', monto: 40, activo: true, tipo: 'PUNTUAL', unico: true, periodo: '2025-03-01' }
+      const wrapper = await abrirReintegros([...programados, pendiente])
+      const modal = modalReintegros(wrapper)
+      const gasto = () => modal.find('.expense-pending article')
+
+      await gasto().find('.expense-programmed__delete').trigger('click')
+      expect(gasto().find('.expense-programmed__confirmation').exists()).toBe(true)
+      await boton(gasto(), 'Volver').trigger('click')
+      expect(gasto().find('.expense-programmed__confirmation').exists()).toBe(false)
+
+      await gasto().find('.expense-programmed__delete').trigger('click')
+      vi.mocked(cajaService.eliminarProgramado).mockRejectedValueOnce(new ApiRequestError(500, '/caja/socios/1/reintegros-programados/3', null, ''))
+      await boton(gasto(), 'Sí, cancelar').trigger('click')
+      await flushPromises()
+      expect(cajaService.eliminarProgramado).toHaveBeenCalledWith(1, 3)
+      expect(modal.find('[role="alert"]').text()).toBe('No se pudo cancelar el reintegro pendiente por un problema del servidor. Esperá un momento e intentá nuevamente.')
+      expect(modal.findAll('.expense-pending article')).toHaveLength(1)
+      expect(gasto().find('.expense-programmed__confirmation').exists()).toBe(true)
+    })
+
+    it('si se abre otro socio antes de que termine la relectura, no le cambia la lista', async () => {
+      const wrapper = await abrirReintegros()
+      await irARecurrentes(wrapper)
+      await entrada(wrapper, 'Timbre').find('.expense-programmed__delete').trigger('click')
+      vi.mocked(cajaService.eliminarProgramado).mockResolvedValueOnce(undefined)
+      let releer!: (valor: HistorialCaja) => void
+      vi.mocked(cajaService.getHistorial).mockReturnValueOnce(new Promise((resolve) => { releer = resolve }))
+      await boton(entrada(wrapper, 'Timbre'), 'Sí, eliminar').trigger('click')
+      await flushPromises()
+
+      // Se cierra el modal y se abre el de otro socio mientras la relectura sigue en curso.
+      await boton(modalReintegros(wrapper), 'Cerrar').trigger('click')
+      vi.mocked(cajaService.getHistorial).mockResolvedValueOnce(historial(2, { reintegrosProgramados: [{ id: 7, concepto: 'Cuota club', monto: 30, activo: true }] }))
+      await boton(fila(wrapper, 'Beta SRL'), 'Reintegro').trigger('click')
+      await flushPromises()
+
+      releer(historial(1, { reintegrosProgramados: [{ id: 9, concepto: 'Timbre', monto: 100, activo: true, tipo: 'RECURRENTE', unico: true, periodo: '2025-03-01' }] }))
+      await flushPromises()
+      expect(modalReintegros(wrapper).find('p').text()).toBe('Beta SRL')
+      expect(modalReintegros(wrapper).find('.expense-pending').exists()).toBe(false)
+      await irARecurrentes(wrapper)
+      expect(entrada(wrapper, 'Cuota club').text()).toContain('Cuota club')
     })
 
     it('indica cuando no hay reintegros recurrentes', async () => {

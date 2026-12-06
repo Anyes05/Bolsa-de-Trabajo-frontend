@@ -232,8 +232,8 @@ async function resetClave() {
 <template>
   <AdminShell active="socios" title="Gestión de Socios" subtitle="Listado general y altas del padrón">
     <div class="company-actions">
-      <button class="cash-download" type="button" :disabled="busy || exporting || !listado.data.value.totalElements" :aria-busy="exporting || undefined" @click="downloadExcel">
-        <Download :size="16" /> {{ exporting ? 'Descargando...' : 'Descargar Excel' }}
+      <button class="cash-download" type="button" :disabled="busy || exporting || !listado.data.value.totalElements" :class="{ 'loading-indicator': exporting }" :aria-busy="exporting || undefined" @click="downloadExcel">
+        <Download v-if="!exporting" :size="16" /> {{ exporting ? 'Descargando...' : 'Descargar Excel' }}
       </button>
       <RouterLink class="company-button company-button--outline company-actions__company-button" to="/admin/socios/importacion">
         Carga masiva
@@ -416,7 +416,7 @@ async function resetClave() {
           <fieldset class="new-company-form__wide socio-reset-clave admin-modal__card-fieldset new-company-form__fieldset">
             <legend class="admin-modal__card-legend new-company-form__legend socio-reset-clave__legend">Restablecer clave provisional</legend>
             <p class="admin-modal__card-text socio-reset-clave__text">Se genera una clave temporal a partir de la razón social. El socio debe cambiarla dentro de las 24 horas desde que se le envía o se restablece; si vence, hay que generar una nueva.</p>
-            <button class="company-edit socio-reset-clave__company-edit" type="button" :disabled="resetBusy" :aria-busy="resetBusy || undefined" @click="resetClave">
+            <button class="company-edit socio-reset-clave__company-edit" type="button" :disabled="resetBusy" :class="{ 'loading-indicator': resetBusy }" :aria-busy="resetBusy || undefined" @click="resetClave">
               {{ resetBusy ? 'Generando...' : 'Generar nueva clave' }}
             </button>
             <label v-if="generatedPassword" class="new-company-form__label">Clave provisional generada
@@ -427,7 +427,7 @@ async function resetClave() {
           <AppAlert v-if="editError">{{ editError }}</AppAlert>
           <footer class="new-company-form__footer">
             <button class="new-company-cancel new-company-form__footer-button" type="button" @click="closeEdit">Cancelar</button>
-            <button class="new-company-submit new-company-form__footer-button" type="submit" :disabled="editBusy" :aria-busy="editBusy || undefined">
+            <button class="new-company-submit new-company-form__footer-button" type="submit" :disabled="editBusy" :class="{ 'loading-indicator': editBusy }" :aria-busy="editBusy || undefined">
               {{ editBusy ? 'Guardando...' : 'Guardar cambios' }}
             </button>
           </footer>

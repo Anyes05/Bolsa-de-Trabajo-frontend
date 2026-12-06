@@ -193,7 +193,11 @@ describe('postulaciones recibidas para una oferta', () => {
       identityCard: '1.234.567-8', license: 'Categoría A', experienceSummary: 'Tres años', latestJob: 'Comercio',
       cvFileName: 'cv.pdf', cvMeta: 'PDF · 80 KB', updatedAt: '2026-02-01', hasApplication: true, hasCv: true,
     })
-    modal.vm.$emit('downloadCv', '1')
+    // El CV de la postulación se lista en el detalle (antes decía «No se adjuntaron CVs» con el botón al lado).
+    expect(modal.props('cvs')).toEqual([{ id: 5, fileName: 'cv.pdf', meta: 'PDF · 80 KB' }])
+    expect(modal.text()).not.toContain('No se adjuntaron CVs a este perfil.')
+    expect(modal.find('.profile-modal__cv-file-name').text()).toBe('cv.pdf')
+    await modal.find('.profile-modal__cv-app-button').trigger('click')
     await flushPromises()
     expect(socioApplicationsService.downloadCv).toHaveBeenCalledWith(1)
 
@@ -212,6 +216,8 @@ describe('postulaciones recibidas para una oferta', () => {
       phone: '', categoryLabel: 'PERFIL LABORAL', location: 'San José', identityCard: '', license: 'No informada',
       experienceSummary: '', latestJob: '', cvFileName: '', cvMeta: '', hasCv: false,
     })
+    expect(modal.props('cvs')).toEqual([])
+    expect(modal.text()).toContain('No se adjuntaron CVs a este perfil.')
   })
 
   it('actualiza el estado de una postulación e informa errores', async () => {

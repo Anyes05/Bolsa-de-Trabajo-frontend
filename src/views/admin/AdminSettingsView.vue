@@ -68,8 +68,8 @@ onMounted(loadTariffs)
             <span>$</span>
             <input v-model="amount" class="fee-input__input" type="number" min="0.01" step="0.01" aria-label="Monto de cuota vigente">
           </label>
-          <button class="fee-save fee-panel__fee-save" type="button" :disabled="saving || loading" :aria-busy="saving || undefined" @click="saveAmount">
-            <Save :size="16" /> {{ saving ? 'Guardando...' : 'Guardar monto' }}
+          <button class="fee-save fee-panel__fee-save" type="button" :disabled="saving || loading" :class="{ 'loading-indicator': saving }" :aria-busy="saving || undefined" @click="saveAmount">
+            <Save v-if="!saving" :size="16" /> {{ saving ? 'Guardando...' : 'Guardar monto' }}
           </button>
         </div>
         <p v-if="loading" class="loading-indicator fee-current__intro-text" role="status">Cargando tarifas...</p>

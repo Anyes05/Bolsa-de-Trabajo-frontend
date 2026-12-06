@@ -171,6 +171,34 @@ describe('ofertas de empleo del postulante', () => {
     expect(titulos(wrapper)).toEqual(['Oferta 1', 'Oferta 2'])
   })
 
+  it('al volver a la ventana actualiza el estado de «Mis postulaciones»; si falla, conserva la lista', async () => {
+    const ahora = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    try {
+      const recibida = { id: 1, ofertaId: 1, ofertaTitulo: 'Oferta 1', socioNombre: 'Empresa', rubro: 'Ventas', fecha: '2026-11-20T12:00:00Z', estado: 'RECIBIDA', perfilId: 11, perfilNombre: 'Perfil Ventas', cvId: 21, cvNombre: 'mi-cv.pdf' }
+      vi.mocked(applicantOfferService.listApplications).mockResolvedValue([recibida] as never)
+      const wrapper = await montar()
+      await wrapper.findAll('.postulante-offers__tab')[1].trigger('click')
+      expect(wrapper.find('.application-card__status').text()).toBe('Recibida')
+
+      vi.mocked(applicantOfferService.listApplications).mockResolvedValue([{ ...recibida, estado: 'CONTACTADA' }] as never)
+      ahora.mockReturnValue(1_011_000)
+      window.dispatchEvent(new Event('focus'))
+      await flushPromises()
+      expect(wrapper.find('.application-card__status').text()).toBe('Contactada')
+
+      vi.mocked(applicantOfferService.listApplications).mockRejectedValue(new Error('Sin conexión'))
+      ahora.mockReturnValue(1_022_000)
+      window.dispatchEvent(new Event('focus'))
+      await flushPromises()
+      expect(applicantOfferService.listApplications).toHaveBeenCalledTimes(3)
+      expect(wrapper.find('.application-card__status').text()).toBe('Contactada')
+      expect(wrapper.text()).not.toContain('Sin conexión')
+      wrapper.unmount()
+    } finally {
+      ahora.mockRestore()
+    }
+  })
+
   it('sin postulaciones lo indica en su pestaña', async () => {
     const wrapper = await montar()
     await wrapper.findAll('.postulante-offers__tab')[1].trigger('click')

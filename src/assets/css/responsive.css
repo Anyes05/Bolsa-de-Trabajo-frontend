@@ -375,11 +375,13 @@ select {
     justify-content: center;
   }
 
+  /* Centradas con su altura: estiradas, las ventanas cortas dejaban un bloque vacío debajo.
+     Las largas no se desbordan: tienen max-height y se desplazan por dentro. */
   .cash-modal-layer,
   .admin-modal,
   .profile-modal {
     padding: 10px !important;
-    align-items: stretch !important;
+    align-items: center !important;
   }
 
   .cash-modal,
@@ -496,11 +498,11 @@ select {
   }
 
   .history-date-filters {
-    width: 100% !important;
+    width: auto !important;
     max-width: none !important;
     grid-template-columns: 1fr 1fr 44px !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
+    margin-left: 20px !important;
+    margin-right: 20px !important;
   }
 
   .history-date-error {

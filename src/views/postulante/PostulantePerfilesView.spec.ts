@@ -5,6 +5,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import PostulantePerfilesView from './PostulantePerfilesView.vue'
 import { catalogService } from '../../services/catalogService'
+import { ApiRequestError } from '../../services/http'
 import { postulanteService } from '../../services/postulanteService'
 import type { CvResponse, DisponibilidadLaboral, ProfessionalProfile } from '../../services/types'
 import { useAuthStore } from '../../stores/auth'
@@ -12,7 +13,7 @@ import { useAuthStore } from '../../stores/auth'
 vi.mock('../../services/postulanteService', () => ({
   postulanteService: {
     listProfiles: vi.fn(), listCvs: vi.fn(), disponibilidadLaboral: vi.fn(), updateDisponibilidadLaboral: vi.fn(),
-    createProfile: vi.fn(), updateProfile: vi.fn(), uploadCv: vi.fn(), deleteCv: vi.fn(),
+    createProfile: vi.fn(), updateProfile: vi.fn(), deleteProfile: vi.fn(), uploadCv: vi.fn(), deleteCv: vi.fn(),
   },
 }))
 vi.mock('../../services/catalogService', () => ({ catalogService: { getSectors: vi.fn() } }))
@@ -276,6 +277,51 @@ describe('mis perfiles profesionales', () => {
       await flushPromises()
       expect(postulanteService.updateProfile).toHaveBeenCalledWith(expect.any(Object), undefined)
       expect(alertaPrincipal(wrapper).text()).toContain('Perfil bloqueado')
+    })
+  })
+
+  describe('eliminar un perfil', () => {
+    it('elimina el perfil con su CV tras confirmar; si se cancela no hace nada', async () => {
+      vi.mocked(postulanteService.listProfiles).mockResolvedValue([perfil(1), perfil(2, { nombre: 'Docente' })])
+      vi.mocked(postulanteService.listCvs).mockResolvedValue([cv(10, 1), cv(20, 2)])
+      let terminar!: () => void
+      vi.mocked(postulanteService.deleteProfile).mockReturnValue(new Promise<void>((resolve) => { terminar = resolve }))
+      const wrapper = await montar()
+
+      confirmar.mockReturnValueOnce(false)
+      await boton(tarjetas(wrapper)[1], 'Eliminar perfil').trigger('click')
+      expect(postulanteService.deleteProfile).not.toHaveBeenCalled()
+
+      await boton(tarjetas(wrapper)[1], 'Eliminar perfil').trigger('click')
+      expect(confirmar).toHaveBeenLastCalledWith(expect.stringContaining('¿Eliminar el perfil «Docente»? También se borra su CV.'))
+      // Mientras se elimina, no se puede pedir otra eliminación.
+      expect(boton(tarjetas(wrapper)[0], 'Eliminar perfil').attributes('disabled')).toBeDefined()
+
+      terminar()
+      await flushPromises()
+      expect(postulanteService.deleteProfile).toHaveBeenCalledTimes(1)
+      expect(postulanteService.deleteProfile).toHaveBeenCalledWith(2, 'tok')
+      expect(tarjetas(wrapper)).toHaveLength(1)
+      expect(tarjetas(wrapper)[0].text()).toContain('cv-10.pdf')
+      expect(alertaPrincipal(wrapper).text()).toContain('El perfil «Docente» se eliminó.')
+      expect(boton(tarjetas(wrapper)[0], 'Eliminar perfil').attributes('disabled')).toBeUndefined()
+    })
+
+    it('si el perfil tiene postulaciones muestra el motivo y lo conserva; sin sesión envía sin token', async () => {
+      sessionStorage.clear()
+      pinia = createPinia()
+      setActivePinia(pinia)
+      const motivo = 'Este perfil tiene postulaciones a ofertas y las empresas lo tienen en sus procesos de selección, '
+        + 'así que no se puede eliminar. Podés ocultarlo para que no aparezca en las búsquedas.'
+      vi.mocked(postulanteService.listProfiles).mockResolvedValue([perfil(1)])
+      vi.mocked(postulanteService.deleteProfile).mockRejectedValue(new ApiRequestError(409, '/postulante/perfiles/1', { detail: motivo }, motivo))
+      const wrapper = await montar()
+
+      await boton(tarjetas(wrapper)[0], 'Eliminar perfil').trigger('click')
+      await flushPromises()
+      expect(postulanteService.deleteProfile).toHaveBeenCalledWith(1, undefined)
+      expect(alertaPrincipal(wrapper).text()).toContain(motivo)
+      expect(tarjetas(wrapper)).toHaveLength(1)
     })
   })
 

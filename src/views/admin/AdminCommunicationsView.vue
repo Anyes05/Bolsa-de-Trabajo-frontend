@@ -195,8 +195,8 @@ function formatNoticeDate(value: string | null | undefined) {
           </label>
           <AppAlert v-if="error">{{ error }}</AppAlert>
           <AppAlert v-if="success" tone="success">{{ success }}</AppAlert>
-          <button class="communication-send" type="button" :disabled="busy || loading" :aria-busy="busy || undefined" @click="send">
-            <Send :size="15" />
+          <button class="communication-send" type="button" :disabled="busy || loading" :class="{ 'loading-indicator': busy }" :aria-busy="busy || undefined" @click="send">
+            <Send v-if="!busy" :size="15" />
             {{ busy ? 'Enviando...' : 'Enviar Comunicado' }}
           </button>
         </section>

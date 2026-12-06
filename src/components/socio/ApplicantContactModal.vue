@@ -50,8 +50,8 @@ onUnmounted(() => {
         <div class="profile-modal__heading">
           <h2 id="applicant-contact-modal-title" class="profile-modal__name">Notificar postulante</h2>
           <p class="profile-modal__meta">
-            <Mail :size="13" aria-hidden="true" />
-            {{ applicantName }} · {{ applicantEmail }}
+            <Mail class="profile-modal__meta-icon" :size="13" aria-hidden="true" />
+            <span class="profile-modal__meta-text">{{ applicantName }} · {{ applicantEmail }}</span>
           </p>
         </div>
       </header>
@@ -86,6 +86,9 @@ onUnmounted(() => {
 
 <style scoped>
 @layer blocks {
+  /* El ícono queda junto al nombre: el texto largo se parte dentro de su caja, no en otro renglón. */
+  .profile-modal__meta-icon { flex: none; align-self: flex-start; margin-top: .3em; }
+  .profile-modal__meta-text { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
   .contact-offer { display: grid; gap: 8px; margin-top: 16px; }
   .contact-offer__select { width: 100%; padding: 10px 12px; border: 1px solid var(--t-line-d8e2db); border-radius: 8px; background: var(--t-bg-ffffff); color: var(--t-fg-243028); font: inherit; }
 }

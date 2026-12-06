@@ -1278,13 +1278,13 @@ textarea:focus {
   animation-delay: 90ms;
 }
 
-:is(.admin-page, .socio-shell__body, .postulante-shell__body) > :is(
-  .modal,
-  .profile-modal,
-  .offer-form-modal,
-  .cash-modal-layer,
-  .admin-modal
-) {
+/* Las ventanas no entran con el contenido de la página: un transform en ellas rompería su
+   position: fixed. Va después de las reglas de entrada (misma especificidad), sin depender del contenedor. */
+.modal,
+.profile-modal,
+.offer-form-modal,
+.cash-modal-layer,
+.admin-modal {
   animation: none;
   transform: none;
 }
@@ -1449,4 +1449,140 @@ textarea:focus {
 .stepper__label {
     min-height: 2.8em;
   }
+}
+
+/* ---- Ventanas emergentes en pantallas chicas ----
+   Toda ventana tiene que poder leerse y usarse entera en un teléfono, también apaisado. */
+
+/* Ventanas del postulante: si el panel no entra (teléfono apaisado), el fondo se desplaza y el panel
+   arranca arriba. Centrado, la parte de arriba (título y cierre) quedaba fuera de la pantalla. */
+.modal {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.modal__backdrop {
+  position: fixed;
+}
+
+.modal__panel {
+  align-self: start;
+  margin-block: auto;
+}
+
+/* El botón de cerrar no se achica cuando el título es largo. */
+.cash-modal__header-button,
+.history-modal__header-button {
+  flex: none;
+}
+
+/* El pie del formulario de oferta queda pegado al borde inferior: sin el relleno final del formulario
+   ya no se ve contenido debajo del pie mientras se desplaza. */
+.offer-form {
+  padding-bottom: 0;
+}
+
+.offer-form__actions {
+  margin-bottom: 0;
+}
+
+@media (max-width: 720px) {
+  /* Área táctil cómoda para cerrar, sin mover el ícono. */
+  .cash-modal__header-button,
+  .history-modal__header-button {
+    place-items: center;
+    min-width: 36px;
+    min-height: 36px;
+    margin: -7px -7px 0 0;
+  }
+
+  /* El historial tiene encabezado y filtros altos: en el teléfono se desplaza entero. */
+  .history-modal {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .history-list {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+/* Teléfonos: los botones del pie van uno debajo del otro en vez de partir el texto en dos renglones. */
+@media (max-width: 400px) {
+  .cash-modal__footer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .excel-footer__box,
+  .expense-modal__footer,
+  .offer-form__actions {
+    flex-direction: column;
+  }
+
+  .excel-footer__button {
+    flex: none;
+    width: 100%;
+  }
+}
+
+/* Teléfono apaisado u otra pantalla baja: el panel se desplaza entero, encabezado y pie incluidos.
+   Con encabezado y pie fijos quedaban entre 20 y 140 px para el contenido. */
+@media (max-height: 520px) {
+  .profile-modal__panel,
+  .offer-form-modal__panel,
+  .cash-modal,
+  .history-modal,
+  .notification-modal__panel {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .profile-modal__body,
+  .offer-form,
+  .cash-modal__body,
+  .history-list,
+  .notification-modal__body,
+  .profile-editor {
+    flex: none;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* ---- Postulaciones de una oferta (administrador) ----
+   Avatar a la izquierda y el nombre con todo el ancho restante; el estado va debajo de los datos.
+   Entre avatar y estado el nombre quedaba en ~100 px y el teléfono salía un dígito por renglón. */
+.applications-list__application-card-header {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: start;
+}
+
+.applications-list__application-status {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.applications-list__card-text {
+  flex-wrap: wrap;
+  column-gap: 10px;
+  row-gap: 4px;
+}
+
+.applications-list__application-phone {
+  margin-left: 0;
+  white-space: nowrap;
+}
+
+/* «Volver» no parte su texto cuando el título de la página es largo. */
+.admin-back-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Mi perfil (postulante): los campos se adaptan al ancho del teléfono más angosto (320 px);
+   sin mínimo 0, la columna tomaba el ancho propio del campo y se salía 17 px. */
+.personal-profile__form-label {
+  grid-template-columns: minmax(0, 1fr);
 }

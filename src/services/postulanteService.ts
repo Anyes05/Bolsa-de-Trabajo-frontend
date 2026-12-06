@@ -64,6 +64,14 @@ export const postulanteService = {
     })
   },
 
+  /** Elimina el perfil con su CV. El servidor responde 409 si el perfil tiene postulaciones. */
+  deleteProfile(profileId: number, authToken?: string) {
+    return request<void>(`/postulante/perfiles/${profileId}`, {
+      method: 'DELETE',
+      headers: authHeaders(authToken),
+    })
+  },
+
   personalProfile(authToken?: string) {
     return request<PersonalProfile>('/postulante/datos-personales', { headers: authHeaders(authToken) })
   },

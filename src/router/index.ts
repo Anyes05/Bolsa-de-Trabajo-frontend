@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { startLoading } from '../services/loadingTracker'
+import { installStaleChunkRecovery } from './staleChunkRecovery'
 import AccessView from '../views/AccessView.vue'
 import RegistrationView from '../views/RegistrationView.vue'
 import SessionView from '../views/SessionView.vue'
@@ -237,5 +238,8 @@ router.beforeEach(() => {
 })
 router.afterEach(finishNavigationLoading)
 router.onError(finishNavigationLoading)
+
+// Pestaña con una versión anterior a un deploy: la vista de destino se carga con la página completa.
+installStaleChunkRecovery(router)
 
 export default router

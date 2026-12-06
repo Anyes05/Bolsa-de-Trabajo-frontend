@@ -116,6 +116,17 @@ describe('applicant profile API service', () => {
     })
   })
 
+  it('elimina un perfil profesional, con o sin token explícito', async () => {
+    await postulanteService.deleteProfile(11, 'token')
+    await postulanteService.deleteProfile(12)
+
+    expect(request).toHaveBeenNthCalledWith(1, '/postulante/perfiles/11', {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer token' },
+    })
+    expect(request).toHaveBeenNthCalledWith(2, '/postulante/perfiles/12', { method: 'DELETE', headers: undefined })
+  })
+
   it('deletes the account sending the confirmation word', async () => {
     await postulanteService.deleteAccount('token')
 

@@ -47,12 +47,17 @@ async function load() {
   }
 }
 
-async function openCv(application: ReceivedApplication) {
-  if (application.cvId === null) return
-  const cvId = application.cvId
+type ApplicationWithCv = ReceivedApplication & { cvId: number }
+
+/** El botón del CV solo existe si la postulación lo tiene; así openCv no necesita revisarlo. */
+function hasCv(application: ReceivedApplication): application is ApplicationWithCv {
+  return application.cvId !== null
+}
+
+async function openCv(application: ApplicationWithCv) {
   error.value = null
   try {
-    await openCvInNewTab(() => adminApplicantService.downloadCv(application.profileId, cvId))
+    await openCvInNewTab(() => adminApplicantService.downloadCv(application.profileId, application.cvId))
   } catch (cause) {
     error.value = userFacingError(cause, 'abrir el CV')
   }
@@ -99,7 +104,7 @@ onMounted(load)
           <div v-if="application.tags.length" class="application-tags applications-list__application-tags">
             <span v-for="tag in application.tags" :key="tag" class="application-tags__tag applications-list__tag">{{ tag }}</span>
           </div>
-          <button v-if="application.cvId !== null" class="application-cv-button applications-list__application-cv-button" type="button" @click="openCv(application)">
+          <button v-if="hasCv(application)" class="application-cv-button applications-list__application-cv-button" type="button" @click="openCv(application)">
             <Paperclip :size="15" aria-hidden="true" /> Ver CV de la postulación
           </button>
           <p v-else class="application-card__body-text applications-list__card-body-text">La postulación no tiene CV adjunto.</p>

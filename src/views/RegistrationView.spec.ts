@@ -85,6 +85,7 @@ describe('vista de registro de postulante', () => {
         { path: '/terminos', name: 'terminos', component: Vacia },
         { path: '/postulante/ofertas-empleo', name: 'postulante-bolsa-empleo', component: Vacia },
         { path: '/postulante/mi-perfil', name: 'postulante-mi-perfil', component: Vacia },
+        { path: '/postulante/mis-perfiles', name: 'postulante-mis-perfiles', component: Vacia },
       ],
     })
     await router.push('/registro')
@@ -425,6 +426,8 @@ describe('vista de registro de postulante', () => {
       expect(wrapper.find('.stepper').exists()).toBe(false)
       expect(wrapper.find('.registration__back').exists()).toBe(false)
       expect(wrapper.find('.app-alert--success').text()).toContain('Tu cuenta de postulante se creó correctamente.')
+      expect(wrapper.find('.app-alert--warning').exists()).toBe(false)
+      expect(wrapper.findAll('button').some((b) => b.text() === 'Subir mi CV')).toBe(false)
       expect(document.activeElement?.id).toBe('register-done-title')
 
       await boton('Ir a ofertas de empleo').trigger('click')
@@ -488,6 +491,11 @@ describe('vista de registro de postulante', () => {
       expect(mensajes[0]).toMatch(/^\[register-upload-first-attempt\] error .*El archivo supera 5MB/)
       expect(mensajes[1]).toMatch(/^\[register-upload-final\] error .*"hasAuthToken":true/)
       expect(wrapper.find('h1').text()).toBe('Registro completado')
+      // La cuenta existe, pero el CV no: se avisa en vez de dar a entender que quedó guardado.
+      expect(wrapper.find('.app-alert--warning').text()).toBe('Pero el CV no se pudo guardar. Subilo desde «Mis Perfiles Profesionales», con Editar en tu perfil.')
+      await boton('Subir mi CV').trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.name).toBe('postulante-mis-perfiles')
     })
 
     it('reintenta una vez la subida ante un 403 esporádico', async () => {
@@ -775,6 +783,7 @@ describe('vista de registro de postulante', () => {
       expect(String(consola.mock.calls[0][0])).toMatch(/^\[register-manual-cv\] error/)
       expect(wrapper.text()).not.toContain('No se pudo generar el PDF')
       expect(wrapper.find('h1').text()).toBe('Registro completado')
+      expect(wrapper.find('.app-alert--warning').text()).toContain('el CV no se pudo guardar')
     })
 
     it('sin experiencia ni resumen envía el perfil sin último trabajo', async () => {

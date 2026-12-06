@@ -126,6 +126,26 @@ describe('layout del postulante', () => {
     expect(wrapper.findComponent(NotificationBell).props('count')).toBe(0)
   })
 
+  it('al volver a la ventana recarga la campana (p. ej. un cambio de estado de una postulación)', async () => {
+    ingresarPostulante()
+    const ahora = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
+    try {
+      const wrapper = await montar()
+      expect(postulanteNotificationService.list).toHaveBeenCalledTimes(1)
+      expect(wrapper.findComponent(NotificationBell).props('count')).toBe(0)
+
+      vi.mocked(postulanteNotificationService.list).mockResolvedValue([registro(5, { titulo: 'Avance en el proceso de selección' })])
+      ahora.mockReturnValue(1_011_000)
+      window.dispatchEvent(new Event('focus'))
+      await flushPromises()
+      expect(postulanteNotificationService.list).toHaveBeenCalledTimes(2)
+      expect(wrapper.findComponent(NotificationBell).props('count')).toBe(1)
+      expect(wrapper.findComponent(NotificationBell).props('items')[0].title).toBe('Avance en el proceso de selección')
+    } finally {
+      ahora.mockRestore()
+    }
+  })
+
   it('sin nombre usa el correo para el saludo y las iniciales', async () => {
     ingresarPostulante()
     vi.mocked(authService.currentUser).mockResolvedValue({ fullName: '', esDirectivo: false, debeCambiarPassword: false, fotoUrl: null } as Usuario)

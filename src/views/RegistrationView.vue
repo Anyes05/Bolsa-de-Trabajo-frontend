@@ -31,6 +31,8 @@ const stepHeading = ref<HTMLHeadingElement | null>(null)
 const busy = ref(false)
 const error = ref('')
 const success = ref('')
+/** La cuenta se creó pero el CV no quedó guardado (p. ej. falló el almacenamiento): se avisa en el éxito. */
+const cvWarning = ref('')
 const registered = ref(false)
 const reauthOpen = ref(false)
 watch([step, registered], async () => {
@@ -128,6 +130,7 @@ onMounted(async () => {
 function clearFeedback() {
   error.value = ''
   success.value = ''
+  cvWarning.value = ''
   Object.keys(fieldErrors).forEach((key) => { fieldErrors[key] = '' })
 }
 
@@ -531,11 +534,13 @@ async function complete() {
 
     // Intento no bloqueante: si falla, el postulante podrá cargar CV luego en Mis Perfiles.
     // La cuenta ya existe: si falla la generación del PDF no se debe bloquear el alta (reintentar daría 409).
+    let cvSaved = true
     let generatedManualCv: File | null = null
     if (cvMode.value === 'manual') {
       try {
         generatedManualCv = buildManualCvFile()
       } catch (pdfError) {
+        cvSaved = false
         logApiFailure('register-manual-cv', pdfError, { email: form.email })
       }
     }
@@ -546,6 +551,7 @@ async function complete() {
         try {
           await uploadCvWithRetry(file, manualSummary?.experienceDescription || form.experienceDescription, session.token)
         } catch (uploadError) {
+          cvSaved = false
           logApiFailure('register-upload-final', uploadError, {
             fileName: file.name,
             fileType: file.type,
@@ -558,6 +564,9 @@ async function complete() {
     }
 
     success.value = 'Tu cuenta de postulante se creó correctamente.'
+    if (!cvSaved) {
+      cvWarning.value = 'Pero el CV no se pudo guardar. Subilo desde «Mis Perfiles Profesionales», con Editar en tu perfil.'
+    }
     registered.value = true
   } catch (exception) {
     logApiFailure('register-submit', exception, {
@@ -601,8 +610,12 @@ async function complete() {
       <h2 id="register-done-title" ref="stepHeading" class="registration-card__heading registration-success__heading" tabindex="-1">Registro completado</h2>
       <p class="registration-success__text">Tu ficha de postulante ya está lista. Podés entrar a la plataforma o volver al inicio de sesión.</p>
       <AppAlert class="registration-card__alert" tone="success">{{ success }}</AppAlert>
+      <AppAlert v-if="cvWarning" class="registration-card__alert" tone="warning">{{ cvWarning }}</AppAlert>
       <div class="registration-success__actions">
-        <AppButton class="registration-success__actions-app-button" type="button" @click="router.push({ name: 'postulante-bolsa-empleo' })">
+        <AppButton v-if="cvWarning" class="registration-success__actions-app-button" type="button" @click="router.push({ name: 'postulante-mis-perfiles' })">
+          Subir mi CV
+        </AppButton>
+        <AppButton class="registration-success__actions-app-button" :variant="cvWarning ? 'secondary' : 'primary'" type="button" @click="router.push({ name: 'postulante-bolsa-empleo' })">
           Ir a ofertas de empleo
           <ArrowRight :size="16" aria-hidden="true" />
         </AppButton>

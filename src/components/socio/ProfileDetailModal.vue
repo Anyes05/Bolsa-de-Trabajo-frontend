@@ -5,9 +5,12 @@ import AppButton from '../AppButton.vue'
 import { availabilityLabel, type MockApplicantProfile } from '../../data/mockSocioBolsa'
 import type { SocioProfileCv } from '../../services/types'
 
+/** Lo que el detalle muestra de cada CV: sirve la lista de la API o el CV que trae una postulación. */
+type CvSummary = Pick<SocioProfileCv, 'id' | 'fileName'> & { meta: string | null }
+
 withDefaults(defineProps<{
   profile: MockApplicantProfile
-  cvs?: SocioProfileCv[]
+  cvs?: CvSummary[]
   loadingCvs?: boolean
 }>(), {
   cvs: () => [],

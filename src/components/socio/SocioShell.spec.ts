@@ -102,6 +102,20 @@ describe('layout del socio', () => {
     expect(wrapper.text()).not.toContain('Directorio de Socios')
   })
 
+  it('el contenedor de acciones del encabezado solo aparece si la vista las pasa', async () => {
+    const conAcciones = await montar()
+    expect(conAcciones.find('.socio-header__actions .accion').exists()).toBe(true)
+
+    const sinAcciones = mount(SocioShell, {
+      props: { title: 'Panel', subtitle: 'Resumen', activeNav: 'ofertas' },
+      global: { plugins: [pinia, router] },
+    })
+    montados.push(sinAcciones)
+    await flushPromises()
+    expect(sinAcciones.find('.socio-header__actions').exists()).toBe(false)
+    expect(sinAcciones.find('.socio-header__tools').exists()).toBe(true)
+  })
+
   it('sin nombre de empresa usa "Socio" y el rol recibido', async () => {
     const wrapper = await montar({ companyRole: 'SOCIO ADHERENTE' })
     expect(wrapper.find('.socio-header__identity strong').text()).toBe('Socio')

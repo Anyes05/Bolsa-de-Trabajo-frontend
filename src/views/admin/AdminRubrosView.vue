@@ -177,7 +177,7 @@ async function toggleActivo(rubro: RubroAdmin) {
           <AppAlert v-if="formError">{{ formError }}</AppAlert>
           <footer class="new-company-form__footer">
             <button class="new-company-cancel new-company-form__footer-button" type="button" @click="closeForm">Cancelar</button>
-            <button class="new-company-submit new-company-form__footer-button" type="submit" :disabled="formBusy" :aria-busy="formBusy || undefined">
+            <button class="new-company-submit new-company-form__footer-button" type="submit" :disabled="formBusy" :class="{ 'loading-indicator': formBusy }" :aria-busy="formBusy || undefined">
               {{ formBusy ? 'Guardando...' : (editing ? 'Guardar cambios' : 'Crear rubro') }}
             </button>
           </footer>

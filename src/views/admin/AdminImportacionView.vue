@@ -106,8 +106,8 @@ function ficticios(fila: ImportacionFila) {
         <span>{{ file ? file.name : 'Elegir archivo .xlsx' }}</span>
       </label>
       <div class="import-actions">
-        <button class="fee-save fee-panel__fee-save" type="button" :disabled="!file || busy || importing" :aria-busy="busy || undefined" @click="runPreview">
-          <Upload :size="16" /> {{ busy ? 'Leyendo...' : 'Previsualizar' }}
+        <button class="fee-save fee-panel__fee-save" type="button" :disabled="!file || busy || importing" :class="{ 'loading-indicator': busy }" :aria-busy="busy || undefined" @click="runPreview">
+          <Upload v-if="!busy" :size="16" /> {{ busy ? 'Leyendo...' : 'Previsualizar' }}
         </button>
         <button v-if="canCancel" class="import-cancel" type="button" @click="cancelarSubida">
           <X :size="16" /> Cancelar subida
@@ -170,7 +170,7 @@ function ficticios(fila: ImportacionFila) {
         </table>
       </div>
       <div class="import-actions">
-        <button class="fee-save" type="button" :disabled="!canImport" :aria-busy="importing || undefined" @click="confirmar">
+        <button class="fee-save" type="button" :disabled="!canImport" :class="{ 'loading-indicator': importing }" :aria-busy="importing || undefined" @click="confirmar">
           {{ importing ? 'Importando...' : `Confirmar importación (${preview.resumen.importables})` }}
         </button>
         <button v-if="!resultado" class="import-cancel" type="button" :disabled="busy || importing" @click="cancelarSubida">

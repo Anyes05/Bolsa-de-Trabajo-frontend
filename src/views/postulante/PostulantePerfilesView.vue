@@ -359,6 +359,27 @@ async function uploadManualCv() {
   manualCvOpen.value = false
 }
 
+const deletingProfileId = ref<number | null>(null)
+
+/** Elimina el perfil con su CV. Si tiene postulaciones el servidor no lo permite y explica que se puede ocultar. */
+async function deleteProfile(profile: ProfessionalProfile) {
+  if (deletingProfileId.value !== null
+    || !window.confirm(`¿Eliminar el perfil «${profile.nombre}»? También se borra su CV. Esta acción no se puede deshacer.`)) return
+  deletingProfileId.value = profile.id
+  try {
+    await postulanteService.deleteProfile(profile.id, auth.token ?? undefined)
+    profiles.value = profiles.value.filter((current) => current.id !== profile.id)
+    cvs.value = cvs.value.filter((cv) => cv.perfilLaboralId !== profile.id)
+    messageTone.value = 'success'
+    message.value = `El perfil «${profile.nombre}» se eliminó.`
+  } catch (error) {
+    messageTone.value = 'error'
+    message.value = userFacingError(error, 'eliminar el perfil')
+  } finally {
+    deletingProfileId.value = null
+  }
+}
+
 async function deleteCv(cvId: number) {
   if (uploading.value || !window.confirm('¿Eliminar el CV de este perfil? Las postulaciones vinculadas quedarán sin este documento. Esta acción no se puede deshacer.')) return
   uploading.value = true
@@ -419,6 +440,7 @@ onMounted(loadDisponibilidad)
           </div>
           <div class="profile-card-postulante__actions">
             <AppButton class="profile-card-postulante__actions-app-button" variant="secondary" @click="setVisibility(profile, !profile.visible)">{{ profile.visible ? 'Ocultar perfil' : disponibilidad?.busquedaPausada ? 'Habilitar al reanudar' : 'Hacer visible' }}</AppButton>
+            <AppButton class="profile-card-postulante__actions-app-button" variant="danger" :disabled="deletingProfileId !== null" :loading="deletingProfileId === profile.id" @click="deleteProfile(profile)">Eliminar perfil</AppButton>
             <AppButton class="profile-card-postulante__actions-app-button" variant="secondary" @click="openEditor(profile)">Editar</AppButton>
           </div>
         </header>

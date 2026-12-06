@@ -18,6 +18,8 @@ import { openCvInNewTab } from '../../utils/openCvInNewTab'
 const route = useRoute()
 const router = useRouter()
 const selectedProfile = ref<MockApplicantProfile | null>(null)
+/** CV de la postulación abierta: ya viene en la respuesta, así el detalle lo lista en vez de decir que no hay. */
+const selectedCvs = ref<{ id: number; fileName: string | null; meta: string | null }[]>([])
 const offer = ref<JobOffer | null>(null)
 const applications = ref<ReceivedApplication[]>([])
 const loading = ref(true)
@@ -71,6 +73,9 @@ function profileFor(application: ReceivedApplication): MockApplicantProfile {
 
 function openProfile(application: ReceivedApplication) {
   selectedProfile.value = profileFor(application)
+  selectedCvs.value = application.cvId === null
+    ? []
+    : [{ id: application.cvId, fileName: application.cvFileName, meta: application.cvMeta }]
 }
 
 async function load() {
@@ -179,6 +184,7 @@ onMounted(load)
       <ProfileDetailModal
         v-if="selectedProfile"
         :profile="selectedProfile"
+        :cvs="selectedCvs"
         @close="selectedProfile = null"
         @download-cv="downloadCv"
       />

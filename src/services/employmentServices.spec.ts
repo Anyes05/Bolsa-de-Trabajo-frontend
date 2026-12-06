@@ -17,11 +17,13 @@ describe('employment marketplace API services', () => {
     await adminApplicantService.list({ q: 'ana', rubro: 'Ventas', disponibilidad: '', libreta: 'yes', estado: 'ACTIVO', page: 1 })
     await adminApplicantService.listProfileCvs(12)
     await adminApplicantService.downloadCv(12, 34)
+    await adminApplicantService.listOfferApplications(7)
 
     expect(request).toHaveBeenNthCalledWith(1, '/admin/postulantes')
     expect(request).toHaveBeenNthCalledWith(2, '/admin/postulantes?q=ana&rubro=Ventas&libreta=yes&estado=ACTIVO&page=1')
     expect(request).toHaveBeenNthCalledWith(3, '/admin/postulantes/12/cvs')
     expect(request).toHaveBeenNthCalledWith(4, '/admin/postulantes/12/cvs/34')
+    expect(request).toHaveBeenNthCalledWith(5, '/admin/ofertas/7/postulaciones')
   })
 
   it('lists applicant offers with optional rubro filtering and pagination', async () => {

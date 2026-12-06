@@ -180,8 +180,8 @@ async function sendCredentialsMail() {
         <p v-if="mailSent" class="new-company-form__hint">{{ mailSent }}</p>
         <footer class="new-company-form__footer">
           <button class="new-company-cancel new-company-form__footer-button" type="button" @click="router.push({ name: 'admin-socios' })">Ir al listado</button>
-          <button class="new-company-submit new-company-form__footer-button" type="button" :disabled="mailBusy" :aria-busy="mailBusy || undefined" @click="sendCredentialsMail">
-            <Mail :size="15" aria-hidden="true" />
+          <button class="new-company-submit new-company-form__footer-button" type="button" :disabled="mailBusy" :class="{ 'loading-indicator': mailBusy }" :aria-busy="mailBusy || undefined" @click="sendCredentialsMail">
+            <Mail v-if="!mailBusy" :size="15" aria-hidden="true" />
             {{ mailBusy ? 'Enviando...' : (mailSent ? 'Reenviar mail al socio' : 'Reintentar envío de mail') }}
           </button>
         </footer>
@@ -259,7 +259,7 @@ async function sendCredentialsMail() {
         <AppAlert v-if="error">{{ error }}</AppAlert>
         <footer class="new-company-form__footer">
           <RouterLink class="new-company-cancel new-company-form__footer-link" to="/admin/socios">Cancelar</RouterLink>
-          <button class="new-company-submit new-company-form__footer-button" type="submit" :disabled="busy" :aria-busy="busy || undefined">
+          <button class="new-company-submit new-company-form__footer-button" type="submit" :disabled="busy" :class="{ 'loading-indicator': busy }" :aria-busy="busy || undefined">
             {{ busy ? 'Creando...' : 'Crear Socio' }}
           </button>
         </footer>

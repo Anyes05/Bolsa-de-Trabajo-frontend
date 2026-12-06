@@ -400,13 +400,14 @@ async function saveProgrammed(entry: ReintegroProgramado) {
     expenseError.value = 'El reintegro recurrente necesita concepto y monto positivo con hasta dos decimales.'
     return
   }
+  const socioId = expenseCompany.value.socioId
   expenseBusy.value = true
   try {
-    const saved = await cajaService.actualizarProgramado(expenseCompany.value.socioId, entry)
+    const saved = await cajaService.actualizarProgramado(socioId, entry)
     programmed.value = programmed.value.map((item) => item.id === saved.id ? saved : item)
     programmedEditing.value = null
     expenseSuccess.value = 'Configuración guardada. Los cambios se aplicarán desde el próximo mes; el cargo de este mes se factura con los valores anteriores y los cargos ya emitidos no cambian.'
-    void refreshProgrammed()
+    void refreshProgrammed(socioId)
   } catch (exception) {
     expenseError.value = userFacingError(exception, 'guardar la configuración')
   } finally {
@@ -439,17 +440,18 @@ function requestProgrammedDeletion(entry: ReintegroProgramado) {
 
 async function deleteProgrammed(entry: ReintegroProgramado) {
   if (!expenseCompany.value || expenseBusy.value || programmedToDelete.value !== entry.id) return
+  const socioId = expenseCompany.value.socioId
   expenseError.value = ''
   expenseSuccess.value = ''
   expenseBusy.value = true
   try {
-    await cajaService.eliminarProgramado(expenseCompany.value.socioId, entry.id)
+    await cajaService.eliminarProgramado(socioId, entry.id)
     programmed.value = programmed.value.filter((item) => item.id !== entry.id)
     programmedToDelete.value = null
     expenseSuccess.value = entry.unico
       ? 'Reintegro pendiente cancelado. No se facturará.'
       : 'Reintegro recurrente eliminado. No se generarán nuevos cargos; el cargo de este mes se factura igual con la próxima cuota y los anteriores se conservan.'
-    if (!entry.unico) void refreshProgrammed()
+    if (!entry.unico) void refreshProgrammed(socioId)
   } catch (exception) {
     expenseError.value = userFacingError(exception, entry.unico ? 'cancelar el reintegro pendiente' : 'eliminar el reintegro recurrente')
   } finally {
@@ -460,13 +462,12 @@ async function deleteProgrammed(entry: ReintegroProgramado) {
 /**
  * Al cambiar o borrar un recurrente, el servidor deja el cargo del mes como pendiente de
  * facturar: se relee la lista sin bloquear ni mostrar error si falla (los datos locales siguen válidos).
+ * Si mientras tanto se cerró el modal o se abrió el de otro socio, no se toca la lista.
  */
-async function refreshProgrammed() {
-  const company = expenseCompany.value
-  if (!company) return
+async function refreshProgrammed(socioId: number) {
   try {
-    const history = await cajaService.getHistorial(company.socioId)
-    if (expenseCompany.value?.socioId === company.socioId && history?.reintegrosProgramados) {
+    const history = await cajaService.getHistorial(socioId)
+    if (expenseCompany.value?.socioId === socioId && history?.reintegrosProgramados) {
       programmed.value = history.reintegrosProgramados.map(item => ({ ...item }))
     }
   } catch {
@@ -649,7 +650,7 @@ function paymentLabel(method: MetodoPago | null) {
           <span class="excel-footer__count" role="status">{{ exportCompanies.length }} socios seleccionados</span>
           <div class="excel-footer__box">
             <button class="cash-history cash-modal__footer-button cash-modal__footer-cash-history excel-footer__cash-history excel-footer__button" type="button" :disabled="exporting" @click="closeExcelExport">Cancelar</button>
-            <button class="cash-modal__confirm cash-modal__footer-button excel-footer__button excel-footer__cash-modal-confirm" type="button" :disabled="exporting || exportLoading || !exportCompanies.length || !!exportRangeError" :aria-busy="exporting || undefined" @click="downloadExcel"><Download :size="16" /> {{ exporting ? 'Generando...' : 'Descargar Excel' }}</button>
+            <button class="cash-modal__confirm cash-modal__footer-button excel-footer__button excel-footer__cash-modal-confirm" type="button" :disabled="exporting || exportLoading || !exportCompanies.length || !!exportRangeError" :class="{ 'loading-indicator': exporting }" :aria-busy="exporting || undefined" @click="downloadExcel"><Download v-if="!exporting" :size="16" /> {{ exporting ? 'Generando...' : 'Descargar Excel' }}</button>
           </div>
         </footer>
       </section>
@@ -697,7 +698,7 @@ function paymentLabel(method: MetodoPago | null) {
           <dl class="cash-receipt-detail"><div class="cash-receipt-detail__box"><dt class="cash-receipt-detail__term">Socio N°</dt><dd class="cash-receipt-detail__value">#S{{ String(selectedCompany.socioId).padStart(3, '0') }}</dd></div><div class="cash-receipt-detail__box"><dt class="cash-receipt-detail__term">RUT / Cédula</dt><dd class="cash-receipt-detail__value">{{ rutCedula(selectedCompany) }}</dd></div></dl>
           <AppAlert v-if="chargeError">{{ chargeError }}</AppAlert>
         </div>
-        <footer class="cash-modal__footer"><button class="cash-history cash-modal__footer-button cash-modal__footer-cash-history" type="button" :disabled="chargeBusy || chargeLoading" @click="closeCharge">Cancelar</button><button class="cash-modal__confirm cash-modal__footer-button" type="button" :disabled="!canCharge || chargeBusy" :aria-busy="chargeBusy || undefined" @click="confirmCharge">{{ chargeBusy ? 'Registrando...' : 'Confirmar Cobro' }}</button></footer>
+        <footer class="cash-modal__footer"><button class="cash-history cash-modal__footer-button cash-modal__footer-cash-history" type="button" :disabled="chargeBusy || chargeLoading" @click="closeCharge">Cancelar</button><button class="cash-modal__confirm cash-modal__footer-button" type="button" :disabled="!canCharge || chargeBusy" :class="{ 'loading-indicator': chargeBusy }" :aria-busy="chargeBusy || undefined" @click="confirmCharge">{{ chargeBusy ? 'Registrando...' : 'Confirmar Cobro' }}</button></footer>
       </section>
     </div>
 
@@ -851,8 +852,8 @@ function paymentLabel(method: MetodoPago | null) {
                   <p>¿Cancelar el reintegro pendiente «{{ entry.concepto }}»? Todavía no se facturó, así que no se cobrará.</p>
                   <div class="expense-programmed__actions">
                     <button class="cash-history expense-programmed__button" type="button" :disabled="expenseBusy" @click="programmedToDelete = null">Volver</button>
-                    <button class="expense-programmed__delete expense-programmed__button" type="button" :disabled="expenseBusy" :aria-busy="(expenseBusy && programmedToDelete === entry.id) || undefined" @click="deleteProgrammed(entry)">
-                      <Trash2 :size="14" /> {{ expenseBusy ? 'Cancelando...' : 'Sí, cancelar' }}
+                    <button class="expense-programmed__delete expense-programmed__button" type="button" :disabled="expenseBusy" :class="{ 'loading-indicator': expenseBusy && programmedToDelete === entry.id }" :aria-busy="(expenseBusy && programmedToDelete === entry.id) || undefined" @click="deleteProgrammed(entry)">
+                      <Trash2 v-if="!expenseBusy" :size="14" /> {{ expenseBusy ? 'Cancelando...' : 'Sí, cancelar' }}
                     </button>
                   </div>
                 </div>
@@ -938,8 +939,8 @@ function paymentLabel(method: MetodoPago | null) {
                 </label>
                 <div class="expense-programmed__actions">
                   <button class="cash-history expense-programmed__button" type="button" :disabled="expenseBusy" @click="programmedEditing = null">Cancelar</button>
-                  <button class="cash-history expense-programmed__button" type="submit" :disabled="expenseBusy" :aria-busy="expenseBusy || undefined">
-                    <Save :size="14" /> {{ expenseBusy ? 'Guardando...' : 'Guardar cambios' }}
+                  <button class="cash-history expense-programmed__button" type="submit" :disabled="expenseBusy" :class="{ 'loading-indicator': expenseBusy }" :aria-busy="expenseBusy || undefined">
+                    <Save v-if="!expenseBusy" :size="14" /> {{ expenseBusy ? 'Guardando...' : 'Guardar cambios' }}
                   </button>
                 </div>
               </form>
@@ -947,8 +948,8 @@ function paymentLabel(method: MetodoPago | null) {
                 <p>¿Estás seguro de que querés eliminar el reintegro recurrente «{{ entry.concepto }}»? No se generarán cargos desde el próximo mes. El cargo de este mes se factura igual con la próxima cuota y los gastos anteriores se conservan. Esta acción no se puede deshacer.</p>
                 <div class="expense-programmed__actions">
                   <button class="cash-history expense-programmed__button" type="button" :disabled="expenseBusy" @click="programmedToDelete = null">Cancelar</button>
-                  <button class="expense-programmed__delete expense-programmed__button" type="button" :disabled="expenseBusy" :aria-busy="(expenseBusy && programmedToDelete === entry.id) || undefined" @click="deleteProgrammed(entry)">
-                    <Trash2 :size="14" /> Sí, eliminar
+                  <button class="expense-programmed__delete expense-programmed__button" type="button" :disabled="expenseBusy" :class="{ 'loading-indicator': expenseBusy && programmedToDelete === entry.id }" :aria-busy="(expenseBusy && programmedToDelete === entry.id) || undefined" @click="deleteProgrammed(entry)">
+                    <Trash2 v-if="!expenseBusy" :size="14" /> Sí, eliminar
                   </button>
                 </div>
               </div>
@@ -965,6 +966,7 @@ function paymentLabel(method: MetodoPago | null) {
             type="submit"
             form="expense-panel-gastos"
             :disabled="expenseBusy || expenseLoading"
+            :class="{ 'loading-indicator': expenseBusy }"
             :aria-busy="expenseBusy || undefined"
           >
             {{ expenseBusy ? 'Guardando...' : 'Registrar reintegro' }}
@@ -978,13 +980,14 @@ function paymentLabel(method: MetodoPago | null) {
 <style scoped>
 @layer blocks {
   .excel-date-range { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
-  .excel-date-range__label { display: grid; gap: 6px; min-width: 0; }
   .excel-date-range__input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--t-line-cfd9d3); border-radius: 8px; padding: 10px 12px; background: var(--t-bg-ffffff); color: var(--t-fg-24352b); font: inherit; }
   .excel-date-range__input:focus-visible { outline: 2px solid var(--t-line-078844); outline-offset: 2px; }
   .excel-modal { width: min(100%, 640px); }
   .excel-options { min-width: 0; margin: 0 0 20px; padding: 0; border: 0; }
   .excel-options__legend { margin-bottom: 10px; color: var(--t-fg-34473b); font-size: 0.95rem; font-weight: 700; }
   .excel-options__label { display: flex; align-items: center; gap: 10px; min-height: 42px; color: var(--t-fg-445249); font-size: 0.95rem; cursor: pointer; }
+  /* Va después de excel-options__label (la etiqueta de fecha lleva las dos clases): texto arriba del campo. */
+  .excel-date-range__label { display: grid; gap: 6px; min-width: 0; }
   .excel-options__input[type="checkbox"],.excel-options__input[type="radio"] { flex-shrink: 0; width: 18px; height: 18px; margin: 0; accent-color: var(--t-fg-07974e); }
   .excel-options__input:focus-visible { outline: 2px solid var(--t-line-07974e); outline-offset: 2px; }
   .excel-states { display: flex; flex-wrap: wrap; gap: 10px 20px; }
@@ -1071,7 +1074,7 @@ function paymentLabel(method: MetodoPago | null) {
   @media (max-width: 450px) {
     .cash-modal-layer { padding: 10px; }
     .cash-modal, .history-modal { max-height: calc(100dvh - 20px); width: 100%; }
-    .history-date-filters, .history-date-error { width: 100%; max-width: none; }
+    .history-date-filters, .history-date-error { width: auto; max-width: none; margin-left: 20px; margin-right: 20px; }
     .history-date-filters { gap: 10px; grid-template-columns: 1fr; }
     .history-entry { grid-template-columns: 12px minmax(0, 1fr); }
     .history-entry__aside { grid-column: 2; justify-items: start; padding-top: 0; }

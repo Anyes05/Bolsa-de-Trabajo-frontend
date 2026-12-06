@@ -17,7 +17,7 @@ withDefaults(defineProps<{
 <template>
   <button
     class="app-button"
-    :class="[`app-button--${variant}`, `app-button--${size}`]"
+    :class="[`app-button--${variant}`, `app-button--${size}`, { 'loading-indicator': loading }]"
     :type="type"
     :disabled="disabled || loading"
     :aria-busy="loading"
