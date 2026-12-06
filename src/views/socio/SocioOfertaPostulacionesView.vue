@@ -11,6 +11,7 @@ import { ApiRequestError } from '../../services/http'
 import { offerService } from '../../services/offerService'
 import { socioApplicationsService } from '../../services/socioApplicationsService'
 import type { ApplicantApplication, JobOffer, ReceivedApplication } from '../../services/types'
+import { applicationStatusLabels } from '../../utils/applicationStatus'
 import { userFacingError } from '../../utils/userMessage'
 import { openCvInNewTab } from '../../utils/openCvInNewTab'
 
@@ -26,13 +27,7 @@ const error = ref<string | null>(null)
 const offerId = computed(() => String(route.params.offerId ?? ''))
 const subtitle = computed(() => `${applications.value.length} ${applications.value.length === 1 ? 'recibida' : 'recibidas'}`)
 
-const statusLabels: Record<ApplicantApplication['estado'], string> = {
-  RECIBIDA: 'Recibida',
-  REVISADA: 'Revisada',
-  CONTACTADA: 'Contactada',
-  SELECCIONADA: 'Seleccionada',
-  DESCARTADA: 'Descartada',
-}
+const statusLabels = applicationStatusLabels
 
 function allowedNextStatuses(status: ApplicantApplication['estado']) {
   const transitions: Record<ApplicantApplication['estado'], ApplicantApplication['estado'][]> = {

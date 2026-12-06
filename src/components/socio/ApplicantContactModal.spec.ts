@@ -4,8 +4,8 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import ApplicantContactModal from './ApplicantContactModal.vue'
 import type { ContactApplication } from '../../services/socioBolsaService'
 
-const postulacion = (ofertaId: number): ContactApplication => ({
-  ofertaId, ofertaTitulo: `Oferta ${ofertaId}`, perfilId: ofertaId * 10, perfilNombre: `Perfil ${ofertaId}`,
+const postulacion = (ofertaId: number, estado: ContactApplication['estado'] = 'RECIBIDA'): ContactApplication => ({
+  ofertaId, ofertaTitulo: `Oferta ${ofertaId}`, perfilId: ofertaId * 10, perfilNombre: `Perfil ${ofertaId}`, estado,
 })
 
 type Props = InstanceType<typeof ApplicantContactModal>['$props']
@@ -78,7 +78,7 @@ describe('modal para notificar al postulante', () => {
   it('con varias postulaciones exige elegir una oferta', async () => {
     const wrapper = montar({ applications: [postulacion(1), postulacion(2)] })
     expect(wrapper.findAll('option').map((option) => option.text())).toEqual([
-      'Seleccione una oferta', 'Oferta 1 — Perfil 1', 'Oferta 2 — Perfil 2',
+      'Seleccione una oferta', 'Oferta 1 — Perfil 1 · Recibida', 'Oferta 2 — Perfil 2 · Recibida',
     ])
     expect(botones(wrapper).seleccionado.attributes('disabled')).toBeDefined()
     // Un click sobre el botón deshabilitado forzado no emite nada.
@@ -94,6 +94,30 @@ describe('modal para notificar al postulante', () => {
     // Al cambiar la lista se reinicia la selección.
     await wrapper.setProps({ applications: [postulacion(3), postulacion(4)] })
     expect(botones(wrapper).seleccionado.attributes('disabled')).toBeDefined()
+  })
+
+  it('explica qué estado deja cada resultado', () => {
+    const wrapper = montar({ applications: [postulacion(1)] })
+    expect(wrapper.text()).toContain('«Seleccionado» pasa la postulación a Contactada y «No seleccionado», a Descartada.')
+  })
+
+  it('una postulación descartada no se selecciona y una seleccionada no se descarta', async () => {
+    const descartada = montar({ applications: [postulacion(1, 'DESCARTADA')] })
+    expect(descartada.find('option:checked').text()).toBe('Oferta 1 — Perfil 1 · Descartada')
+    expect(botones(descartada).seleccionado.attributes('disabled')).toBeDefined()
+    expect(botones(descartada).noSeleccionado.attributes('disabled')).toBeUndefined()
+    ;(botones(descartada).seleccionado.element as HTMLButtonElement).disabled = false
+    await botones(descartada).seleccionado.trigger('click')
+    expect(descartada.emitted('notify')).toBeUndefined()
+
+    const seleccionada = montar({ applications: [postulacion(2, 'SELECCIONADA')] })
+    expect(botones(seleccionada).noSeleccionado.attributes('disabled')).toBeDefined()
+    expect(botones(seleccionada).seleccionado.attributes('disabled')).toBeUndefined()
+    ;(botones(seleccionada).noSeleccionado.element as HTMLButtonElement).disabled = false
+    await botones(seleccionada).noSeleccionado.trigger('click')
+    expect(seleccionada.emitted('notify')).toBeUndefined()
+    await botones(seleccionada).seleccionado.trigger('click')
+    expect(seleccionada.emitted('notify')).toEqual([[true, postulacion(2, 'SELECCIONADA')]])
   })
 
   it('mientras envía no se cierra con escape ni con el fondo', async () => {

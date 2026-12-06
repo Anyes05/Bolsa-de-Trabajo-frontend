@@ -8,6 +8,7 @@ import NotificationBell from '../NotificationBell.vue'
 import ProfileAvatar from '../ProfileAvatar.vue'
 import AppAlert from '../AppAlert.vue'
 import AppButton from '../AppButton.vue'
+import { useRefreshOnReturn } from '../../composables/useRefreshOnReturn'
 import { permanenciaService, type PermanenciaEstado } from '../../services/permanenciaService'
 import { usePostulanteNotificationsStore } from '../../stores/postulanteNotifications'
 import { useAuthStore } from '../../stores/auth'
@@ -72,6 +73,9 @@ async function confirmarPermanencia() {
 onMounted(() => {
   void loadShellData()
 })
+
+// Si la empresa cambió el estado de una postulación, el aviso aparece en la campana al volver a la ventana.
+useRefreshOnReturn(() => notifications.load())
 
 function logout() {
   auth.logout()

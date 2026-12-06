@@ -5,12 +5,14 @@ import AppButton from '../../components/AppButton.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
 import CvPreview from '../../components/postulante/CvPreview.vue'
 import PostulanteShell from '../../components/postulante/PostulanteShell.vue'
+import { useRefreshOnReturn } from '../../composables/useRefreshOnReturn'
 import { useServerList } from '../../composables/useServerList'
 import { applicantOfferService } from '../../services/applicantOfferService'
 import { emptyPage, type Page } from '../../services/pagination'
 import { postulanteService } from '../../services/postulanteService'
 import type { ApplicantApplication, CvResponse, JobOffer, ProfessionalProfile, RubroOption } from '../../services/types'
 import { useAuthStore } from '../../stores/auth'
+import { applicationStatusLabels } from '../../utils/applicationStatus'
 import { userFacingError } from '../../utils/userMessage'
 
 const auth = useAuthStore()
@@ -109,12 +111,17 @@ function formatDate(value: string | null | undefined) {
 const availabilityLabels: Record<JobOffer['disponibilidadHoraria'], string> = {
   FULL_TIME: 'Tiempo completo', PART_TIME: 'Part-time', INDEFINIDO: 'Cualquier horario',
 }
-const applicationStatusLabels: Record<ApplicantApplication['estado'], string> = {
-  RECIBIDA: 'Recibida', REVISADA: 'Revisada', CONTACTADA: 'Contactada',
-  SELECCIONADA: 'Seleccionada', DESCARTADA: 'Descartada',
+/** Al volver a la ventana, el estado de «Mis postulaciones» se actualiza; si falla, queda la lista anterior. */
+async function refreshApplications() {
+  try {
+    applications.value = await applicantOfferService.listApplications()
+  } catch {
+    // Sin conexión o sesión vencida: se mantiene lo que ya se mostraba.
+  }
 }
 
 onMounted(load)
+useRefreshOnReturn(refreshApplications)
 </script>
 
 <template>

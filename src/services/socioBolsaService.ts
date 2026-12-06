@@ -1,12 +1,20 @@
 import { request } from './http'
 import { buildQuery, type ApplicantFilterParams, type ApplicantGroupPage } from './pagination'
 import type { ApplicantProfileCard, SocioCvLink, SocioProfileCv } from './types'
+import type { ApplicationStatus } from '../utils/applicationStatus'
 
 export type ContactApplication = {
   ofertaId: number
   ofertaTitulo: string
   perfilId: number
   perfilNombre: string
+  /** Estado actual de la postulación: «Contactar» la pasa a contactada o descartada. */
+  estado: ApplicationStatus
+}
+
+export type ContactResult = {
+  message: string
+  estado: ApplicationStatus
 }
 
 export type BolsaOrden = 'RECIENTES' | 'NOMBRE'
@@ -30,7 +38,7 @@ export const socioBolsaService = {
   },
 
   notifyApplicant(profileId: number, selected: boolean, ofertaId: number) {
-    return request<{ message: string }>(`/socio/bolsa/${profileId}/notificacion`, {
+    return request<ContactResult>(`/socio/bolsa/${profileId}/notificacion`, {
       method: 'POST',
       body: JSON.stringify({ selected, ofertaId }),
     })

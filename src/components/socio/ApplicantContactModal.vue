@@ -4,6 +4,7 @@ import { Mail } from 'lucide-vue-next'
 import AppButton from '../AppButton.vue'
 import AppAlert from '../AppAlert.vue'
 import type { ContactApplication } from '../../services/socioBolsaService'
+import { applicationStatusLabels } from '../../utils/applicationStatus'
 
 const props = defineProps<{
   applicantName: string
@@ -16,6 +17,9 @@ const props = defineProps<{
 
 const selectedOfferId = ref<number | ''>('')
 const selectedApplication = computed(() => props.applications.find((item) => item.ofertaId === selectedOfferId.value))
+// La postulación nunca vuelve atrás: una descartada no se selecciona y una seleccionada no se descarta.
+const canSelect = computed(() => selectedApplication.value !== undefined && selectedApplication.value.estado !== 'DESCARTADA')
+const canDiscard = computed(() => selectedApplication.value !== undefined && selectedApplication.value.estado !== 'SELECCIONADA')
 watch(() => props.applications, (items) => {
   selectedOfferId.value = items.length === 1 ? items[0]!.ofertaId : ''
 }, { immediate: true })
@@ -55,7 +59,7 @@ onUnmounted(() => {
       <div class="profile-modal__body">
         <section class="profile-modal__block">
           <h3 class="profile-modal__block-subheading">Resultado del proceso</h3>
-          <p class="profile-modal__block-text">Seleccione la oferta laboral y el resultado que desea comunicar. El postulante recibirá un correo y una notificación con los datos de la vacante y de su empresa.</p>
+          <p class="profile-modal__block-text">Seleccione la oferta laboral y el resultado que desea comunicar. «Seleccionado» pasa la postulación a Contactada y «No seleccionado», a Descartada. El postulante recibirá un correo y una notificación con los datos de la vacante y de su empresa.</p>
           <p v-if="loadingApplications" class="profile-modal__block-text" role="status">Cargando postulaciones...</p>
           <AppAlert v-else-if="!applications.length && !error" text-class="profile-modal__block-text" tone="info">Este postulante no tiene postulaciones disponibles a ofertas de su empresa.</AppAlert>
           <label v-else-if="applications.length" class="contact-offer">
@@ -63,7 +67,7 @@ onUnmounted(() => {
             <select v-model="selectedOfferId" class="contact-offer__select" :disabled="loading || loadingApplications">
               <option disabled value="">Seleccione una oferta</option>
               <option v-for="application in applications" :key="application.ofertaId" :value="application.ofertaId">
-                {{ application.ofertaTitulo }} — {{ application.perfilNombre }}
+                {{ application.ofertaTitulo }} — {{ application.perfilNombre }} · {{ applicationStatusLabels[application.estado] }}
               </option>
             </select>
           </label>
@@ -73,8 +77,8 @@ onUnmounted(() => {
 
       <footer class="profile-modal__actions">
         <AppButton class="profile-modal__actions-app-button" variant="secondary" type="button" :disabled="loading" @click="emit('close')">Cancelar</AppButton>
-        <AppButton class="profile-modal__actions-app-button" variant="secondary" type="button" :loading="loading" :disabled="loadingApplications || !selectedApplication" @click="selectedApplication && emit('notify', false, selectedApplication)">No seleccionado</AppButton>
-        <AppButton class="profile-modal__actions-app-button" variant="primary" type="button" :loading="loading" :disabled="loadingApplications || !selectedApplication" @click="selectedApplication && emit('notify', true, selectedApplication)">Seleccionado</AppButton>
+        <AppButton class="profile-modal__actions-app-button" variant="secondary" type="button" :loading="loading" :disabled="loadingApplications || !canDiscard" @click="canDiscard && selectedApplication && emit('notify', false, selectedApplication)">No seleccionado</AppButton>
+        <AppButton class="profile-modal__actions-app-button" variant="primary" type="button" :loading="loading" :disabled="loadingApplications || !canSelect" @click="canSelect && selectedApplication && emit('notify', true, selectedApplication)">Seleccionado</AppButton>
       </footer>
     </section>
   </dialog>

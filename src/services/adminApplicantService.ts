@@ -1,6 +1,6 @@
 import { request } from './http'
 import { buildQuery, type ApplicantFilterParams, type ApplicantGroupPage } from './pagination'
-import type { AdminApplicantProfile, SocioCvLink, SocioProfileCv } from './types'
+import type { AdminApplicantProfile, ReceivedApplication, SocioCvLink, SocioProfileCv } from './types'
 
 export type AdminApplicantEstado = 'TODOS' | 'ACTIVO' | 'INACTIVO'
 
@@ -23,5 +23,10 @@ export const adminApplicantService = {
 
   downloadCv(profileId: number, cvId: number) {
     return request<SocioCvLink>(`/admin/postulantes/${profileId}/cvs/${cvId}`)
+  },
+
+  /** Postulaciones reales de una oferta, de cualquier empresa (solo lectura). */
+  listOfferApplications(offerId: number) {
+    return request<ReceivedApplication[]>(`/admin/ofertas/${offerId}/postulaciones`)
   },
 }

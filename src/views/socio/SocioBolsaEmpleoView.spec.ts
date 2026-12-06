@@ -215,9 +215,9 @@ describe('SocioBolsaEmpleoView', () => {
   })
 
   it('abre el contacto, carga las postulaciones y notifica al postulante', async () => {
-    const postulacion: ContactApplication = { ofertaId: 4, ofertaTitulo: 'Vendedor', perfilId: 1, perfilNombre: 'Vendedor' }
+    const postulacion: ContactApplication = { ofertaId: 4, ofertaTitulo: 'Vendedor', perfilId: 1, perfilNombre: 'Vendedor', estado: 'RECIBIDA' }
     servicio.listContactApplications.mockResolvedValue([postulacion])
-    servicio.notifyApplicant.mockResolvedValue({ message: 'Notificación enviada' })
+    servicio.notifyApplicant.mockResolvedValue({ message: 'Notificación enviada', estado: 'CONTACTADA' })
     const w = await montar()
     await tarjetas(w)[0].vm.$emit('contact')
     expect(contacto(w).props('loadingApplications')).toBe(true)
@@ -232,7 +232,7 @@ describe('SocioBolsaEmpleoView', () => {
   })
 
   it('muestra el error de notificación y evita envíos dobles', async () => {
-    const postulacion: ContactApplication = { ofertaId: 4, ofertaTitulo: 'X', perfilId: 1, perfilNombre: 'Y' }
+    const postulacion: ContactApplication = { ofertaId: 4, ofertaTitulo: 'X', perfilId: 1, perfilNombre: 'Y', estado: 'RECIBIDA' }
     servicio.listContactApplications.mockResolvedValue([postulacion])
     let rechazar!: (e: unknown) => void
     servicio.notifyApplicant.mockReturnValue(new Promise((_, reject) => { rechazar = reject }))
@@ -265,7 +265,7 @@ describe('SocioBolsaEmpleoView', () => {
     const w = await montar()
     await tarjetas(w)[0].vm.$emit('contact')
     await tarjetas(w)[1].vm.$emit('contact')
-    pendientes[0].resolve([{ ofertaId: 1, ofertaTitulo: 'Vieja', perfilId: 1, perfilNombre: 'Vieja' }])
+    pendientes[0].resolve([{ ofertaId: 1, ofertaTitulo: 'Vieja', perfilId: 1, perfilNombre: 'Vieja', estado: 'RECIBIDA' }])
     pendientes[0].reject(new Error('ignorado'))
     await flushPromises()
     expect(contacto(w).props('applicantName')).toBe('Ana Pérez')
@@ -283,7 +283,7 @@ describe('SocioBolsaEmpleoView', () => {
     await flushPromises()
     const modal = contacto(w)
     await modal.vm.$emit('close')
-    await modal.vm.$emit('notify', true, { ofertaId: 1, ofertaTitulo: '', perfilId: 1, perfilNombre: '' })
+    await modal.vm.$emit('notify', true, { ofertaId: 1, ofertaTitulo: '', perfilId: 1, perfilNombre: '', estado: 'RECIBIDA' })
     expect(servicio.notifyApplicant).not.toHaveBeenCalled()
   })
 
