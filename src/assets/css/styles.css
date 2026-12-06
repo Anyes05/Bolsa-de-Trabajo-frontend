@@ -1,0 +1,7 @@
+/* Punto de entrada de los estilos globales; el orden de las capas está en layers.css. */
+
+@import './theme.css' layer(blocks);
+@import './app.css' layer(blocks);
+@import './responsive.css' layer(blocks);
+@import './refinements.css' layer(refinements);
+@import './refinements-important.css' layer(refinements-important);

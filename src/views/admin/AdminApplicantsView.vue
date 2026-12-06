@@ -128,27 +128,27 @@ onMounted(loadProfiles)
       :has-filters="hasFilters"
       @clear="clearFilters"
     />
-    <div class="admin-applicants__estado-filter" role="group" aria-label="Filtrar por estado en bolsa">
+    <div class="applicant-status-filter" role="group" aria-label="Filtrar por estado en bolsa">
       <button
         type="button"
-        class="admin-applicants__chip"
-        :class="{ 'admin-applicants__chip--active': estadoFiltro === 'TODOS' }"
+        class="applicant-status-filter__chip"
+        :class="{ 'applicant-status-filter__chip--active': estadoFiltro === 'TODOS' }"
         @click="estadoFiltro = 'TODOS'"
       >
         Todos
       </button>
       <button
         type="button"
-        class="admin-applicants__chip"
-        :class="{ 'admin-applicants__chip--active': estadoFiltro === 'ACTIVO' }"
+        class="applicant-status-filter__chip"
+        :class="{ 'applicant-status-filter__chip--active': estadoFiltro === 'ACTIVO' }"
         @click="estadoFiltro = 'ACTIVO'"
       >
         Activos ({{ activosCount }})
       </button>
       <button
         type="button"
-        class="admin-applicants__chip"
-        :class="{ 'admin-applicants__chip--active': estadoFiltro === 'INACTIVO' }"
+        class="applicant-status-filter__chip"
+        :class="{ 'applicant-status-filter__chip--active': estadoFiltro === 'INACTIVO' }"
         @click="estadoFiltro = 'INACTIVO'"
       >
         Inactivos ({{ inactivosCount }})
@@ -156,7 +156,7 @@ onMounted(loadProfiles)
     </div>
     <AppAlert v-if="error" tone="error">{{ error }}</AppAlert>
     <p v-if="loading">Cargando postulantes...</p>
-    <section v-else-if="applicants.length" class="bolsa__applicants">
+    <section v-else-if="applicants.length" class="admin-applicant-list">
       <ApplicantGroupCard
         v-for="applicant in applicants"
         :key="applicant.id"
@@ -168,7 +168,7 @@ onMounted(loadProfiles)
         @view="openProfile"
       />
     </section>
-    <p v-else class="bolsa__empty">No hay postulantes que coincidan con la búsqueda y los filtros.</p>
+    <p v-else class="admin-applicant-empty">No hay postulantes que coincidan con la búsqueda y los filtros.</p>
     <PaginationBar
       :page="listado.page.value"
       :total-pages="listado.data.value.resultado.pagina.totalPages"
@@ -177,7 +177,7 @@ onMounted(loadProfiles)
       label="Paginación de postulantes"
       @change="listado.goTo"
     />
-    <ProfileDetailModal
+    <ProfileDetailModal class="profile-modal--page"
       v-if="selectedProfile"
       :profile="selectedProfile"
       :cvs="selectedCvs"
@@ -189,25 +189,27 @@ onMounted(loadProfiles)
 </template>
 
 <style scoped>
-.admin-applicants__estado-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 16px;
-}
-.admin-applicants__chip {
-  border: 1px solid var(--t-line-cfd9d3);
-  background: var(--t-bg-ffffff);
-  color: var(--t-fg-2f4a3d);
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 0.88rem;
-  cursor: pointer;
-}
-.admin-applicants__chip--active {
-  border-color: var(--t-line-1f5a42);
-  background: var(--t-bg-e7f2ec);
-  color: var(--t-fg-16382b);
-  font-weight: 600;
+@layer blocks {
+  .applicant-status-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+  }
+  .applicant-status-filter__chip {
+    border: 1px solid var(--t-line-cfd9d3);
+    background: var(--t-bg-ffffff);
+    color: var(--t-fg-2f4a3d);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  .applicant-status-filter__chip--active {
+    border-color: var(--t-line-1f5a42);
+    background: var(--t-bg-e7f2ec);
+    color: var(--t-fg-16382b);
+    font-weight: 600;
+  }
 }
 </style>

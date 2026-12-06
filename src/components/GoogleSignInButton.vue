@@ -70,8 +70,10 @@ onUnmounted(() => { active = false })
 </template>
 
 <style scoped>
-.google-sign-in { display: grid; gap: 10px; width: 100%; margin: 16px 0; }
-.google-sign-in__button { display: flex; justify-content: center; width: 100%; min-width: 0; }
-.google-sign-in__button--hidden { display: none; }
-.google-sign-in__retry { width: 100%; }
+@layer blocks {
+  .google-sign-in { display: grid; gap: 10px; width: 100%; margin: 16px 0; }
+  .google-sign-in__button { display: flex; justify-content: center; width: 100%; min-width: 0; }
+  .google-sign-in__button--hidden { display: none; }
+  .google-sign-in__retry { width: 100%; }
+}
 </style>

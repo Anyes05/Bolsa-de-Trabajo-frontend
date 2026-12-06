@@ -135,15 +135,15 @@ function logout() {
           <Menu :size="20" />
         </button>
         <div class="admin-breadcrumb">
-          <span class="admin-breadcrumb__inline">CCISJ</span>
-          <strong class="admin-breadcrumb__strong">/</strong>
-          <b class="admin-breadcrumb__bold">{{ title }}</b>
+          <span class="admin-breadcrumb__root">CCISJ</span>
+          <strong class="admin-breadcrumb__separator">/</strong>
+          <b class="admin-breadcrumb__current">{{ title }}</b>
         </div>
         <div class="admin-topbar__user">
           <ThemeToggle />
           <div class="admin-topbar__identity">
-            <strong class="admin-topbar__identity-strong">{{ displayName }}</strong>
-            <span class="admin-topbar__identity-inline">{{ auth.role || 'ADMIN' }}</span>
+            <strong class="admin-topbar__identity-name">{{ displayName }}</strong>
+            <span class="admin-topbar__identity-role">{{ auth.role || 'ADMIN' }}</span>
           </div>
           <label title="Cambiar foto de perfil">
             <ProfileAvatar class="admin-topbar__avatar" :src="auth.photoUrl" :initials="avatarInitials" />

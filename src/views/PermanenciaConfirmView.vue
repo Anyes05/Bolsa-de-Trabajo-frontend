@@ -73,30 +73,32 @@ async function confirmarSesion() {
 </template>
 
 <style scoped>
-.permanencia {
-  min-height: 100vh;
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  gap: 24px;
-  padding: 32px 16px 48px;
-  background: linear-gradient(180deg, var(--t-bg-eef3f0) 0%, var(--t-bg-f7f8f7) 55%, var(--t-bg-ffffff) 100%);
+@layer blocks {
+  .permanencia {
+    min-height: 100vh;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 24px;
+    padding: 32px 16px 48px;
+    background: linear-gradient(180deg, var(--t-bg-eef3f0) 0%, var(--t-bg-f7f8f7) 55%, var(--t-bg-ffffff) 100%);
+  }
+  .permanencia__brand { width: min(960px, 100%); }
+  .permanencia__card {
+    width: min(520px, 100%);
+    display: grid;
+    gap: 16px;
+    padding: 28px 24px;
+    border-radius: 18px;
+    background: var(--t-bg-ffffff);
+    box-shadow: 0 18px 40px rgb(16 48 36 / 8%);
+  }
+  .permanencia__card-title {
+    margin: 0;
+    font-family: var(--font-display);
+    color: var(--t-fg-16382b);
+    font-size: 1.6rem;
+  }
+  .permanencia__card-text { margin: 0; color: var(--t-fg-4d5b55); line-height: 1.45; }
 }
-.permanencia__brand { width: min(960px, 100%); }
-.permanencia__card {
-  width: min(520px, 100%);
-  display: grid;
-  gap: 16px;
-  padding: 28px 24px;
-  border-radius: 18px;
-  background: var(--t-bg-ffffff);
-  box-shadow: 0 18px 40px rgb(16 48 36 / 8%);
-}
-.permanencia__card-title {
-  margin: 0;
-  font-family: var(--font-display);
-  color: var(--t-fg-16382b);
-  font-size: 1.6rem;
-}
-.permanencia__card-text { margin: 0; color: var(--t-fg-4d5b55); line-height: 1.45; }
 </style>

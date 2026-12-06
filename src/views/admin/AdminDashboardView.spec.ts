@@ -651,7 +651,7 @@ describe('control de caja del administrador', () => {
       expect(modal.find('h2').text()).toBe('Socio 1')
       expect(modal.find('.history-summary').text()).toContain('500,00')
       expect(modal.find('.history-summary').text()).not.toContain('Deuda vencida')
-      expect(modal.find('.history-summary__strong').classes()).toContain('account-debt')
+      expect(modal.find('.history-summary__value').classes()).toContain('account-debt')
       const articulos = modal.findAll('article')
       expect(articulos.map((a) => a.find('strong').text())).toEqual(['PAGO 7', 'PAGO 6', 'PAGO 5', 'REINTEGRO 4', 'REINTEGRO 3', 'REINTEGRO 2', 'CUOTA 1'])
       expect(articulos[0]!.text()).toContain('Efectivo')
@@ -676,7 +676,7 @@ describe('control de caja del administrador', () => {
 
     it('muestra en verde el saldo a favor', async () => {
       const wrapper = await abrirHistorial(historial(1, { saldo: -820 }))
-      expect(modalHistorial(wrapper).find('.history-summary__strong').classes()).toContain('account-credit')
+      expect(modalHistorial(wrapper).find('.history-summary__value').classes()).toContain('account-credit')
     })
 
     it('filtra por rango de fechas, valida el rango y permite limpiarlo', async () => {

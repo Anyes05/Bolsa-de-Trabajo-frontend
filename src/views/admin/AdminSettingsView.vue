@@ -80,12 +80,12 @@ onMounted(loadTariffs)
       <section class="fee-panel fee-history">
         <h2 class="fee-history__heading">Historial de tarifas</h2>
         <div v-for="entry in history" :key="entry.id" class="fee-history__entry">
-          <span class="fee-history__entry-inline">$</span>
+          <span class="fee-history__entry-currency">$</span>
           <div class="fee-history__entry-box">
-            <strong class="fee-history__entry-strong">{{ formatMoney(entry.montoBase) }} / mes</strong>
+            <strong class="fee-history__entry-amount">{{ formatMoney(entry.montoBase) }} / mes</strong>
             <small class="fee-history__entry-note">Año {{ entry.anio }}</small>
           </div>
-          <b v-if="entry.anio === year" class="fee-history__entry-bold">Vigente</b>
+          <b v-if="entry.anio === year" class="fee-history__entry-badge">Vigente</b>
         </div>
       </section>
     </div>
@@ -93,25 +93,29 @@ onMounted(loadTariffs)
 </template>
 
 <style scoped>
-.fee-settings {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-}
+@layer blocks {
+  .fee-settings {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
 
-.fee-current__intro-text,
+  .fee-current__intro-text,
 .fee-warning,
-.fee-success,.fee-history__entry-note {
-  font-size: 1rem;
-  line-height: 1.5;
-}
+.fee-success,
+.fee-history__entry-note,
+.fee-panel__intro-text {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
 
-.fee-history__entry-strong {
-  font-size: 1.0625rem;
-}
+  .fee-history__entry-amount {
+    font-size: 1.0625rem;
+  }
 
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
+  .fee-save:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
 }
 </style>

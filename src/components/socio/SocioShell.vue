@@ -168,7 +168,9 @@ function closeOpenedModal() {
           <p class="socio-header__subtitle">{{ subtitle }}</p>
         </div>
         <div class="socio-header__tools">
-          <slot name="header-actions" />
+          <div v-if="$slots['header-actions']" class="socio-header__actions">
+            <slot name="header-actions" />
+          </div>
           <ThemeToggle />
           <NotificationBell
             :count="notifications.unreadCount"
@@ -182,8 +184,8 @@ function closeOpenedModal() {
           />
           <div class="socio-header__user">
             <div class="socio-header__identity">
-              <strong class="socio-header__identity-strong">{{ shownCompany.name }}</strong>
-              <span class="socio-header__identity-inline">{{ shownCompany.roleLabel }}</span>
+              <strong class="socio-header__identity-name">{{ shownCompany.name }}</strong>
+              <span class="socio-header__identity-role">{{ shownCompany.roleLabel }}</span>
             </div>
             <ProfileAvatar class="socio-header__avatar" :src="auth.photoUrl" :initials="shownCompany.initials" />
             <button type="button" class="shell-exit" @click="logout">
@@ -208,9 +210,9 @@ function closeOpenedModal() {
             <Megaphone :size="16" />
           </span>
           <span>
-            <strong class="socio-toast__strong">{{ notifications.toast.title }}</strong>
+            <strong class="socio-toast__title">{{ notifications.toast.title }}</strong>
             <p class="socio-toast__text">{{ notifications.toast.body }}</p>
-            <em class="socio-toast__emphasis">Abrir comunicado</em>
+            <em class="socio-toast__action">Abrir comunicado</em>
           </span>
         </button>
         <button type="button" class="socio-toast__close" aria-label="Cerrar aviso" @click="notifications.dismissToast()">

@@ -152,8 +152,8 @@ function logout() {
             @read="notifications.markOneRead(Number($event))"
           />
           <div class="postulante-header__identity">
-            <strong class="postulante-header__identity-strong">{{ auth.fullName || auth.email || 'Postulante' }}</strong>
-            <span class="postulante-header__identity-inline">{{ auth.role || 'POSTULANTE' }}</span>
+            <strong class="postulante-header__identity-name">{{ auth.fullName || auth.email || 'Postulante' }}</strong>
+            <span class="postulante-header__identity-role">{{ auth.role || 'POSTULANTE' }}</span>
           </div>
           <ProfileAvatar class="postulante-header__avatar" :src="auth.photoUrl" :initials="initials(auth.fullName || auth.email || 'Postulante')" />
           <button type="button" class="shell-exit" @click="logout">
@@ -168,7 +168,7 @@ function logout() {
         <AppAlert v-if="notifications.error" tone="error">{{ notifications.error }}</AppAlert>
         <div v-if="permanencia?.requiereAccion" class="permanencia-banner" role="status">
           <div>
-            <strong class="permanencia-banner__strong">Confirmá tu permanencia en la Bolsa</strong>
+            <strong class="permanencia-banner__title">Confirmá tu permanencia en la Bolsa</strong>
             <p class="permanencia-banner__text">
               Llevás más de 2 meses sin actividad.
               <template v-if="permanencia.avisoPendiente && permanencia.deadline">
@@ -190,19 +190,21 @@ function logout() {
 </template>
 
 <style scoped>
-.permanencia-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 16px;
-  margin-bottom: 16px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--t-bg-fff7e8);
-  border: 1px solid var(--t-line-efd4a0);
-  color: var(--t-fg-5c4316);
+@layer blocks {
+  .permanencia-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--t-bg-fff7e8);
+    border: 1px solid var(--t-line-efd4a0);
+    color: var(--t-fg-5c4316);
+  }
+  .permanencia-banner__title { display: block; margin-bottom: 4px; }
+  .permanencia-banner__text { margin: 0; font-size: 0.92rem; line-height: 1.4; }
 }
-.permanencia-banner__strong { display: block; margin-bottom: 4px; }
-.permanencia-banner__text { margin: 0; font-size: 0.92rem; line-height: 1.4; }
 </style>

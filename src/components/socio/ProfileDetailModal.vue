@@ -89,7 +89,7 @@ onUnmounted(() => {
                 <FileText :size="18" />
               </span>
               <div>
-                <strong class="profile-modal__cv-file-strong">{{ cv.fileName || 'CV asociado al perfil' }}</strong>
+                <strong class="profile-modal__cv-file-name">{{ cv.fileName || 'CV asociado al perfil' }}</strong>
                 <small class="profile-modal__cv-file-note">{{ cv.meta }}</small>
               </div>
             </div>
@@ -101,13 +101,13 @@ onUnmounted(() => {
           <div v-if="!profile.hasApplication" class="profile-modal__cv">
             <div class="profile-modal__cv-file">
               <span class="profile-modal__cv-icon" aria-hidden="true"><FileText :size="18" /></span>
-              <div><strong class="profile-modal__cv-file-strong">CV asociado al perfil</strong><small class="profile-modal__cv-file-note">Disponible después de una postulación a una oferta propia</small></div>
+              <div><strong class="profile-modal__cv-file-name">CV asociado al perfil</strong><small class="profile-modal__cv-file-note">Disponible después de una postulación a una oferta propia</small></div>
             </div>
           </div>
           <div v-if="profile.hasApplication && !cvs.length && !loadingCvs" class="profile-modal__cv">
             <div class="profile-modal__cv-file">
               <span class="profile-modal__cv-icon" aria-hidden="true"><FileText :size="18" /></span>
-              <div><strong class="profile-modal__cv-file-strong">{{ profile.cvFileName || 'CV asociado al perfil' }}</strong><small class="profile-modal__cv-file-note">{{ profile.cvMeta || 'No se adjuntó un CV' }}</small></div>
+              <div><strong class="profile-modal__cv-file-name">{{ profile.cvFileName || 'CV asociado al perfil' }}</strong><small class="profile-modal__cv-file-note">{{ profile.cvMeta || 'No se adjuntó un CV' }}</small></div>
             </div>
             <AppButton class="profile-modal__cv-app-button" variant="secondary" type="button" :disabled="!profile.hasCv" @click="emit('downloadCv', profile.id)">
               <Download :size="14" aria-hidden="true" /> Descargar CV

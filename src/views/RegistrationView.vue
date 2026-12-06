@@ -583,7 +583,7 @@ async function complete() {
   <main class="registration">
     <header class="registration__header">
       <RouterLink class="registration__brand" to="/" aria-label="Volver al acceso">
-        <BrandLogo class="registration__brand-brand-logo" variant="white" />
+        <BrandLogo class="registration__logo" variant="white" />
       </RouterLink>
       <span class="registration__divider" aria-hidden="true"></span>
       <h1 class="registration__header-title">{{ registered ? 'Registro completado' : 'Registro de Postulante' }}</h1>
@@ -696,9 +696,9 @@ async function complete() {
           </AppButton>
         </section>
         <aside class="registration-card__notice">
-          <Lightbulb :size="17" aria-hidden="true" />
+          <Lightbulb class="registration-card__notice-icon" :size="17" aria-hidden="true" />
           <div>
-            <b class="registration-card__notice-bold">Puedes tener varios perfiles laborales</b><br>
+            <b class="registration-card__notice-title">Puedes tener varios perfiles laborales</b><br>
             Después podrás crear perfiles adicionales para distintos rubros.
           </div>
         </aside>
@@ -771,10 +771,10 @@ async function complete() {
         <p class="registration-card__step-text">Elige una modalidad: adjunta un PDF existente o crea uno nuevo con tu información.</p>
         <div class="cv-mode-actions" aria-label="Modalidad de curriculum">
           <button type="button" class="cv-mode-actions__button" :class="{ 'cv-mode-actions__button--active': cvMode === 'upload' }" :aria-pressed="cvMode === 'upload'" @click="selectCvMode('upload')">
-            <Paperclip :size="17" aria-hidden="true" /> Adjuntar CV
+            <Paperclip class="cv-mode-actions__icon" :size="17" aria-hidden="true" /> Adjuntar CV
           </button>
           <button type="button" class="cv-mode-actions__button" :class="{ 'cv-mode-actions__button--active': cvMode === 'manual' }" :aria-pressed="cvMode === 'manual'" @click="selectCvMode('manual')">
-            <Wrench :size="17" aria-hidden="true" /> Crear CV manualmente
+            <Wrench class="cv-mode-actions__icon" :size="17" aria-hidden="true" /> Crear CV manualmente
           </button>
         </div>
 
@@ -792,7 +792,7 @@ async function complete() {
             </div>
             <ul class="upload-files__list">
               <li v-for="(file, index) in cvFiles" :key="`${file.name}-${index}`" class="upload-files__item">
-                <span>{{ file.name }}</span>
+                <span class="upload-files__name">{{ file.name }}</span>
                 <button type="button" class="upload-files__remove" @click="removeCvFile(index)">Quitar</button>
               </li>
             </ul>
@@ -863,8 +863,8 @@ async function complete() {
               <button class="manual-cv-section__heading-button" type="button" @click="addLanguage"><Plus :size="14" aria-hidden="true" /> Agregar idioma</button>
             </div>
             <div v-for="(language, index) in manualCv.languages" :key="index" class="manual-cv-language">
-              <label>Idioma<input v-model="language.name" class="manual-cv-section__input" placeholder="Ej: Inglés"></label>
-              <label>Nivel<select v-model="language.level" class="manual-cv-section__select"><option value="">Seleccionar</option><option>Básico</option><option>Intermedio</option><option>Avanzado</option><option>Nativo</option></select></label>
+              <label class="manual-cv-language__label">Idioma<input v-model="language.name" class="manual-cv-section__input" placeholder="Ej: Inglés"></label>
+              <label class="manual-cv-language__label">Nivel<select v-model="language.level" class="manual-cv-section__select"><option value="">Seleccionar</option><option>Básico</option><option>Intermedio</option><option>Avanzado</option><option>Nativo</option></select></label>
               <button v-if="manualCv.languages.length > 1" class="manual-cv-language__button" type="button" aria-label="Quitar idioma" @click="removeLanguage(index)"><Trash2 :size="14" /></button>
             </div>
           </section>
@@ -929,32 +929,34 @@ async function complete() {
 </template>
 
 <style scoped>
-.registration__toolbar { width: min(calc(100% - 48px), 900px); margin: 24px auto -12px; }
-.registration__back { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border-radius: 999px; color: var(--t-fgv-brand); font-size: var(--text-sm); font-weight: 600; text-decoration: none; transition: background-color .15s ease, color .15s ease; }
-.registration__back:hover { background: var(--color-brand-soft); color: var(--t-fgv-brand); }
-.registration__back:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
-.registration__back-icon { flex: none; }
-.registration-google__reauth { border: 1px solid var(--color-border); border-radius: 11px; background: var(--color-surface); }
-.registration-google__reauth--open { border-color: var(--color-brand); }
-.registration-google__reauth-summary { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 11px; color: var(--t-fgv-brand); font-size: var(--text-sm); font-weight: 600; list-style: none; cursor: pointer; user-select: none; }
-.registration-google__reauth-summary::-webkit-details-marker { display: none; }
-.registration-google__reauth-summary::marker { content: ''; }
-.registration-google__reauth-summary:hover { background: var(--color-brand-soft); }
-.registration-google__reauth-summary:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
-.registration-google__reauth-icon { flex: none; transition: transform .2s ease; }
-.registration-google__reauth-icon--open { transform: rotate(180deg); }
-.registration-google__reauth-body { padding: 0 14px 4px; }
-.registration-google__cancel { width: 100%; }
+@layer blocks {
+  .registration__toolbar { width: min(calc(100% - 48px), 900px); margin: 24px auto -12px; }
+  .registration__back { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border-radius: 999px; color: var(--t-fgv-brand); font-size: var(--text-sm); font-weight: 600; text-decoration: none; transition: background-color .15s ease, color .15s ease; }
+  .registration__back:hover { background: var(--color-brand-soft); color: var(--t-fgv-brand); }
+  .registration__back:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  .registration__back-icon { flex: none; }
+  .registration-google__reauth { border: 1px solid var(--color-border); border-radius: 11px; background: var(--color-surface); }
+  .registration-google__reauth--open { border-color: var(--color-brand); }
+  .registration-google__reauth-summary { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 11px; color: var(--t-fgv-brand); font-size: var(--text-sm); font-weight: 600; list-style: none; cursor: pointer; user-select: none; }
+  .registration-google__reauth-summary::-webkit-details-marker { display: none; }
+  .registration-google__reauth-summary::marker { content: ''; }
+  .registration-google__reauth-summary:hover { background: var(--color-brand-soft); }
+  .registration-google__reauth-summary:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  .registration-google__reauth-icon { flex: none; transition: transform .2s ease; }
+  .registration-google__reauth-icon--open { transform: rotate(180deg); }
+  .registration-google__reauth-body { padding: 0 14px 4px; }
+  .registration-google__cancel { width: 100%; }
 
-/* Mismo ancho que la tarjeta del formulario en tablet/móvil (ver responsive.css, max-width: 980px). */
-@media (max-width: 980px) {
-  .registration__toolbar { width: calc(100% - 24px); margin: 18px auto -10px; }
+  /* Mismo ancho que la tarjeta del formulario en tablet/móvil (ver responsive.css, max-width: 980px). */
+  @media (max-width: 980px) {
+    .registration__toolbar { width: calc(100% - 24px); margin: 18px auto -10px; }
+  }
+  .registration-google { display: grid; gap: 16px; margin-bottom: 24px; }
+  .registration-google__avatar { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--t-bg-e8f5ee); color: var(--t-fg-087b48); }
+  .registration-terms { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; color: var(--t-fg-445249); font-size: 0.95rem; }
+  .registration-terms__input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--t-fg-08775f); }
+  .registration-terms__text { margin: 0; }
+  .registration-terms__link { color: var(--t-fg-08775f); }
+  .registration-terms__link:hover { text-decoration: underline; }
 }
-.registration-google { display: grid; gap: 16px; margin-bottom: 24px; }
-.registration-google__avatar { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--t-bg-e8f5ee); color: var(--t-fg-087b48); }
-.registration-terms { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; color: var(--t-fg-445249); font-size: 0.95rem; }
-.registration-terms__input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--t-fg-08775f); }
-.registration-terms__text { margin: 0; }
-.registration-terms__link { color: var(--t-fg-08775f); }
-.registration-terms__link:hover { text-decoration: underline; }
 </style>

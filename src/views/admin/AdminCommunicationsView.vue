@@ -166,7 +166,7 @@ function formatNoticeDate(value: string | null | undefined) {
               <button
                 class="communication-audiences__button"
                 type="button"
-                :class="{ 'communication-audience--active': audience === 'SOCIOS' }"
+                :class="{ 'communication-audiences__button--active': audience === 'SOCIOS' }"
                 @click="audience = 'SOCIOS'"
               >
                 Todos los Socios
@@ -175,7 +175,7 @@ function formatNoticeDate(value: string | null | undefined) {
               <button
                 class="communication-audiences__button"
                 type="button"
-                :class="{ 'communication-audience--active': audience === 'SOLO_DIRECTIVOS' }"
+                :class="{ 'communication-audiences__button--active': audience === 'SOLO_DIRECTIVOS' }"
                 @click="audience = 'SOLO_DIRECTIVOS'"
               >
                 Socios Directivos
@@ -185,8 +185,8 @@ function formatNoticeDate(value: string | null | undefined) {
           </fieldset>
           <label class="communication-popup-option communication-editor__label">
             <input v-model="asPopup" class="communication-editor__input communication-popup-option__input" type="checkbox">
-            <span class="communication-popup-option__inline">
-              <strong class="communication-popup-option__strong">Mostrar como ventana emergente</strong>
+            <span class="communication-popup-option__switch">
+              <strong class="communication-popup-option__title">Mostrar como ventana emergente</strong>
               <small class="communication-popup-option__note">Al ingresar, el socio verá un pop-up bloqueante hasta cerrarlo (además de la campana y el mail).</small>
             </span>
           </label>
@@ -208,9 +208,9 @@ function formatNoticeDate(value: string | null | undefined) {
             class="communication-previous__row communication-previous__box"
             :class="{ 'communication-previous__row--active': selectedId === notice.id }"
           >
-            <span class="communication-previous__inline"><FileText :size="15" /></span>
+            <span class="communication-previous__icon"><FileText :size="15" /></span>
             <p class="communication-previous__text">
-              <strong class="communication-previous__strong">{{ notice.titulo }}</strong>
+              <strong class="communication-previous__title">{{ notice.titulo }}</strong>
               <small class="communication-previous__note">
                 {{ formatNoticeDate(notice.fechaPublicacion) }}
                 · Audiencia: {{ destinatarioLabel(notice.destinatario) }}
@@ -226,28 +226,28 @@ function formatNoticeDate(value: string | null | undefined) {
 
       <aside class="communication-previews">
         <section class="preview-window">
-          <header class="preview-window__header"><i class="preview-window__italic" /><i class="preview-window__italic" /><i class="preview-window__italic" /><span class="preview-window__inline">Panel del Socio (Vista Web)</span></header>
+          <header class="preview-window__header"><i class="preview-window__dot" /><i class="preview-window__dot" /><i class="preview-window__dot" /><span class="preview-window__address">Panel del Socio (Vista Web)</span></header>
           <div class="preview-window__box">
             <h3 class="preview-window__subheading">VISTA EN CAMPANA / PORTAL</h3>
             <article class="preview-window__article">
-              <strong class="preview-window__strong">📢 {{ previewTitle }}</strong>
+              <strong class="preview-window__title">📢 {{ previewTitle }}</strong>
               <small class="preview-window__note">Audiencia: {{ previewAudience }} · {{ previewDate }}</small>
               <p class="preview-window__text">{{ previewMessage }}</p>
-              <b class="preview-window__bold">{{ asPopup || selectedNotice?.popup ? 'Pop-up bloqueante + campana' : 'Notificación interna' }}</b>
+              <b class="preview-window__mode">{{ asPopup || selectedNotice?.popup ? 'Pop-up bloqueante + campana' : 'Notificación interna' }}</b>
             </article>
           </div>
         </section>
         <section class="preview-window preview-email">
-          <header class="preview-window__header"><i class="preview-window__italic" /><i class="preview-window__italic" /><i class="preview-window__italic" /><span class="preview-window__inline">Correo Electrónico Entrante</span></header>
+          <header class="preview-window__header"><i class="preview-window__dot" /><i class="preview-window__dot" /><i class="preview-window__dot" /><span class="preview-window__address">Correo Electrónico Entrante</span></header>
           <div class="preview-email__box preview-window__box">
             <small class="preview-email__note">De: <b>CCISJ</b></small>
             <small class="preview-email__note">Para: {{ previewAudience }}</small>
             <small class="preview-email__note">Asunto: CCISJ: {{ previewTitle }}</small>
             <article class="preview-email__article preview-window__article">
-              <strong class="preview-email__strong preview-window__strong">CENTRO COMERCIAL E INDUSTRIAL DE SAN JOSÉ</strong>
+              <strong class="preview-email__brand preview-window__title">CENTRO COMERCIAL E INDUSTRIAL DE SAN JOSÉ</strong>
               <h3 class="preview-email__subheading preview-window__subheading">{{ previewTitle }}</h3>
               <p class="preview-window__text">{{ previewMessage }}</p>
-              <b class="preview-email__bold preview-window__bold">También disponible en tu campana de notificaciones</b>
+              <b class="preview-email__notice preview-window__mode">También disponible en tu campana de notificaciones</b>
               <small class="preview-email__note preview-window__note">Artigas 532, San José de Mayo, Uruguay</small>
             </article>
           </div>
@@ -257,7 +257,7 @@ function formatNoticeDate(value: string | null | undefined) {
 
     <div
       v-if="openedNotice"
-      class="notification-modal"
+      class="notification-modal notification-modal--page communication-modal"
       role="dialog"
       aria-modal="true"
       :aria-labelledby="`admin-comunicado-${openedNotice.id}`"
@@ -285,8 +285,8 @@ function formatNoticeDate(value: string | null | undefined) {
         </div>
         <footer class="notification-modal__footer communication-modal__footer">
           <div v-if="openedNotice.correosDestino?.length" class="communication-modal__emails">
-            <strong class="communication-modal__emails-strong">Correos destino</strong>
-            <span class="communication-modal__emails-inline">{{ openedNotice.correosDestino.join(', ') }}</span>
+            <strong class="communication-modal__emails-title">Correos destino</strong>
+            <span class="communication-modal__emails-list">{{ openedNotice.correosDestino.join(', ') }}</span>
           </div>
           <button type="button" class="notification-modal__done" @click="closeNotice">Cerrar</button>
         </footer>
@@ -296,69 +296,71 @@ function formatNoticeDate(value: string | null | undefined) {
 </template>
 
 <style scoped>
-.communication-empty {
-  margin: 0;
-  color: var(--t-fg-68737c);
-  font-size: 0.95rem;
-}
+@layer blocks {
+  .communication-empty {
+    margin: 0;
+    color: var(--t-fg-68737c);
+    font-size: 0.95rem;
+  }
 
-.communication-send:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-}
+  .communication-send:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
 
-.communication-previous__row {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 12px;
-  align-items: center;
-}
+  .communication-previous__row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    align-items: center;
+  }
 
-.communication-previous__row--active {
-  background: var(--t-bg-f3faf6);
-}
+  .communication-previous__row--active {
+    background: var(--t-bg-f3faf6);
+  }
 
-.communication-previous__view {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--t-line-0a9d4d);
-  border-radius: 8px;
-  background: var(--t-bg-ffffff);
-  color: var(--t-fg-078747);
-  font-size: 0.875rem;
-  font-weight: 700;
-  cursor: pointer;
-}
+  .communication-previous__view {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--t-line-0a9d4d);
+    border-radius: 8px;
+    background: var(--t-bg-ffffff);
+    color: var(--t-fg-078747);
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
 
-.communication-modal__meta {
-  margin: 8px 0 0;
-  color: var(--t-fg-556070);
-  font-size: 0.9rem;
-}
+  .communication-modal__meta {
+    margin: 8px 0 0;
+    color: var(--t-fg-556070);
+    font-size: 0.9rem;
+  }
 
-.communication-modal__footer {
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px;
-}
+  .communication-modal__footer {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+  }
 
-.communication-modal__emails {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  flex: 1;
-  color: var(--t-fg-556070);
-  font-size: 0.85rem;
-}
+  .communication-modal__emails {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+    color: var(--t-fg-556070);
+    font-size: 0.85rem;
+  }
 
-.communication-modal__emails-strong {
-  color: var(--t-fg-1f2a24);
-}
+  .communication-modal__emails-title {
+    color: var(--t-fg-1f2a24);
+  }
 
-.communication-modal__emails-inline {
-  overflow-wrap: anywhere;
+  .communication-modal__emails-list {
+    overflow-wrap: anywhere;
+  }
 }
 </style>

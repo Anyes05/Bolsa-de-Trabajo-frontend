@@ -491,8 +491,8 @@ function paymentLabel(method: MetodoPago | null) {
         :aria-label="`Filtrar por ${metric.label}`"
         @click="applyMetricFilter(metric.filterKey)"
       >
-        <span class="cash-metric__icon cash-metric__inline" :class="`cash-metric__icon--${metric.tone}`"><component :is="metric.icon" :size="20" /></span>
-        <div class="cash-metric__box"><strong class="cash-metric__strong">{{ metric.value }}</strong><span class="cash-metric__inline">{{ metric.label }}</span></div>
+        <span class="cash-metric__icon cash-metric__label" :class="`cash-metric__icon--${metric.tone}`"><component :is="metric.icon" :size="20" /></span>
+        <div class="cash-metric__box"><strong class="cash-metric__value">{{ metric.value }}</strong><span class="cash-metric__label">{{ metric.label }}</span></div>
       </button>
     </section>
 
@@ -530,7 +530,7 @@ function paymentLabel(method: MetodoPago | null) {
               <td class="cash-table__cell" :class="{ 'cash-table__cell--credit': company.saldo < 0 }">{{ company.saldo < 0 ? '+' : '' }}{{ balanceLabel(company.saldo) }}</td>
               <td class="cash-table__cell">
                 <span class="cash-status" :class="`cash-status--${estadoMorosidadTone(company.estadoMorosidad)}`">
-                  <i class="cash-status__italic" />{{ estadoMorosidadLabel[company.estadoMorosidad] }}
+                  <i class="cash-status__dot" />{{ estadoMorosidadLabel[company.estadoMorosidad] }}
                 </span>
               </td>
               <td class="cash-table__actions cash-table__cell">
@@ -577,7 +577,7 @@ function paymentLabel(method: MetodoPago | null) {
             <div class="excel-states">
               <label v-for="(label, state) in estadoMorosidadLabel" :key="state" class="excel-options__label">
                 <input v-model="exportStates" class="excel-options__input" type="checkbox" :value="state">
-                <span class="cash-status" :class="`cash-status--${estadoMorosidadTone(state)}`"><i class="cash-status__italic" />{{ label }}</span>
+                <span class="cash-status" :class="`cash-status--${estadoMorosidadTone(state)}`"><i class="cash-status__dot" />{{ label }}</span>
               </label>
             </div>
           </fieldset>
@@ -596,8 +596,8 @@ function paymentLabel(method: MetodoPago | null) {
             <div class="excel-company-list" aria-label="Socios disponibles">
               <label v-for="company in exportCandidates" :key="company.socioId" class="excel-company excel-options__label excel-options__excel-company">
                 <input v-model="exportSelectedIds" class="excel-options__input" type="checkbox" :value="company.socioId">
-                <span class="excel-company__name"><strong class="excel-company__name-strong">{{ company.razonSocial }}</strong><small class="excel-company__name-note excel-company__note">{{ rutCedula(company) }}</small></span>
-                <span class="cash-status" :class="`cash-status--${estadoMorosidadTone(company.estadoMorosidad)}`"><i class="cash-status__italic" />{{ estadoMorosidadLabel[company.estadoMorosidad] }}</span>
+                <span class="excel-company__name"><strong class="excel-company__name-value">{{ company.razonSocial }}</strong><small class="excel-company__name-note excel-company__note">{{ rutCedula(company) }}</small></span>
+                <span class="cash-status" :class="`cash-status--${estadoMorosidadTone(company.estadoMorosidad)}`"><i class="cash-status__dot" />{{ estadoMorosidadLabel[company.estadoMorosidad] }}</span>
               </label>
               <p v-if="exportLoading" class="excel-empty" role="status">Buscando socios...</p>
               <p v-else-if="!exportCandidates.length" class="excel-empty">No hay socios que coincidan con los estados y la búsqueda.</p>
@@ -607,7 +607,7 @@ function paymentLabel(method: MetodoPago | null) {
           <AppAlert v-if="exportError">{{ exportError }}</AppAlert>
         </div>
         <footer class="cash-modal__footer excel-footer">
-          <span class="excel-footer__inline" role="status">{{ exportCompanies.length }} socios seleccionados</span>
+          <span class="excel-footer__count" role="status">{{ exportCompanies.length }} socios seleccionados</span>
           <div class="excel-footer__box">
             <button class="cash-history cash-modal__footer-button cash-modal__footer-cash-history excel-footer__cash-history excel-footer__button" type="button" :disabled="exporting" @click="closeExcelExport">Cancelar</button>
             <button class="cash-modal__confirm cash-modal__footer-button excel-footer__button excel-footer__cash-modal-confirm" type="button" :disabled="exporting || exportLoading || !exportCompanies.length || !!exportRangeError" @click="downloadExcel"><Download :size="16" /> {{ exporting ? 'Generando...' : 'Descargar Excel' }}</button>
@@ -664,13 +664,13 @@ function paymentLabel(method: MetodoPago | null) {
 
     <div v-if="historyBusy || selectedHistory || historyError" class="cash-modal-layer" @click.self="closeHistory">
       <section class="history-modal" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
-        <header class="history-modal__header"><div><p class="history-modal__header-text">BITACORA DE MOVIMIENTOS</p><h2 id="history-modal-title" class="history-modal__header-heading">{{ selectedHistory?.razonSocial || 'Historial' }}</h2><span class="history-modal__header-inline">{{ selectedHistory ? rutCedula(selectedHistory) : '-' }} - {{ selectedHistory?.nombreRubro || 'Sin rubro' }}</span></div><button class="history-modal__header-button" type="button" aria-label="Cerrar" @click="closeHistory"><X :size="18" /></button></header>
+        <header class="history-modal__header"><div><p class="history-modal__header-text">BITACORA DE MOVIMIENTOS</p><h2 id="history-modal-title" class="history-modal__header-heading">{{ selectedHistory?.razonSocial || 'Historial' }}</h2><span class="history-modal__header-document">{{ selectedHistory ? rutCedula(selectedHistory) : '-' }} - {{ selectedHistory?.nombreRubro || 'Sin rubro' }}</span></div><button class="history-modal__header-button" type="button" aria-label="Cerrar" @click="closeHistory"><X :size="18" /></button></header>
         <AppAlert v-if="historyError">{{ historyError }}</AppAlert>
         <p v-else-if="historyBusy" class="company-empty">Cargando historial...</p>
         <template v-else-if="selectedHistory">
           <div class="history-summary">
-            <div class="history-summary__box"><span class="history-summary__inline">Saldo actual</span><strong class="history-summary__strong" :class="selectedHistory.saldo < 0 ? 'account-credit' : 'account-debt'">{{ balanceLabel(selectedHistory.saldo) }}</strong></div>
-            <em class="history-summary__emphasis"><LockKeyhole :size="11" /> Registro inmutable</em>
+            <div class="history-summary__box"><span class="history-summary__label">Saldo actual</span><strong class="history-summary__value" :class="selectedHistory.saldo < 0 ? 'account-credit' : 'account-debt'">{{ balanceLabel(selectedHistory.saldo) }}</strong></div>
+            <em class="history-summary__note"><LockKeyhole :size="11" /> Registro inmutable</em>
           </div>
           <div class="history-date-filters">
             <label class="history-date-filters__label">
@@ -705,7 +705,7 @@ function paymentLabel(method: MetodoPago | null) {
                 >
                   {{ movement.recurrente ? 'Recurrente' : 'Puntual' }}
                 </span>
-                <strong class="history-entry__strong">{{ movement.concepto }}</strong>
+                <strong class="history-entry__concept">{{ movement.concepto }}</strong>
                 <p class="history-entry__text">{{ movement.metodoPago ? paymentLabel(movement.metodoPago) : `Vence ${formatDate(movement.fechaVencimiento)}` }}</p>
                 <p v-if="movement.referencia" class="history-entry__text">Referencia: {{ movement.referencia }}</p>
                 <p v-if="movement.observaciones" class="history-entry__text">{{ movement.observaciones }}</p>
@@ -716,7 +716,7 @@ function paymentLabel(method: MetodoPago | null) {
                 <p v-if="movement.tipo !== 'PAGO'" class="history-entry__text">Pendiente: {{ formatMoney(movement.pendiente) }}</p>
               </div>
               <aside class="history-entry__aside">
-                <b class="history-entry__bold" :class="movement.tipo === 'PAGO' ? 'account-credit' : 'account-debt'">
+                <b class="history-entry__amount" :class="movement.tipo === 'PAGO' ? 'account-credit' : 'account-debt'">
                   {{ movement.tipo === 'PAGO' ? '+' : '' }}{{ formatMoney(movement.monto) }}
                 </b>
               </aside>
@@ -726,7 +726,7 @@ function paymentLabel(method: MetodoPago | null) {
             </p>
           </div>
         </template>
-        <footer class="history-modal__footer"><span class="history-modal__footer-inline">Movimientos de la cuenta del socio.</span><button class="history-modal__footer-button" type="button" @click="closeHistory">Cerrar</button></footer>
+        <footer class="history-modal__footer"><span class="history-modal__footer-text">Movimientos de la cuenta del socio.</span><button class="history-modal__footer-button" type="button" @click="closeHistory">Cerrar</button></footer>
       </section>
     </div>
 
@@ -775,7 +775,7 @@ function paymentLabel(method: MetodoPago | null) {
             </label>
             <p class="expense-type-hint" role="note">
               Tipo a guardar:
-              <strong class="expense-type-hint__strong">{{ expenseRecurring ? 'Recurrente' : 'Puntual' }}</strong>
+              <strong class="expense-type-hint__type">{{ expenseRecurring ? 'Recurrente' : 'Puntual' }}</strong>
               — {{ expenseRecurring
                 ? 'se crea el cargo de este mes y queda programado para los siguientes.'
                 : 'solo se crea el cargo de este mes.' }}
@@ -805,9 +805,9 @@ function paymentLabel(method: MetodoPago | null) {
             >
               <div class="expense-programmed__header">
                 <div class="expense-programmed__detail">
-                  <strong class="expense-programmed__detail-strong">{{ entry.concepto }}</strong>
+                  <strong class="expense-programmed__detail-title">{{ entry.concepto }}</strong>
                   <span>{{ formatMoney(entry.monto) }}</span>
-                  <label class="expense-programmed__toggle" :class="{ 'expense-programmed__status--active': entry.activo }">
+                  <label class="expense-programmed__toggle" :class="{ 'expense-programmed__toggle--active': entry.activo }">
                     <input
                       class="expense-programmed__toggle-input"
                       type="checkbox"
@@ -897,102 +897,104 @@ function paymentLabel(method: MetodoPago | null) {
 </template>
 
 <style scoped>
-.excel-date-range { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
-.excel-date-range__label { display: grid; gap: 6px; min-width: 0; }
-.excel-date-range__input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--t-line-cfd9d3); border-radius: 8px; padding: 10px 12px; background: var(--t-bg-ffffff); color: var(--t-fg-24352b); font: inherit; }
-.excel-date-range__input:focus-visible { outline: 2px solid var(--t-line-078844); outline-offset: 2px; }
-.excel-modal { width: min(100%, 640px); }
-.excel-options { min-width: 0; margin: 0 0 20px; padding: 0; border: 0; }
-.excel-options__legend { margin-bottom: 10px; color: var(--t-fg-34473b); font-size: 0.95rem; font-weight: 700; }
-.excel-options__label { display: flex; align-items: center; gap: 10px; min-height: 42px; color: var(--t-fg-445249); font-size: 0.95rem; cursor: pointer; }
-.excel-options__input[type="checkbox"],.excel-options__input[type="radio"] { flex-shrink: 0; width: 18px; height: 18px; margin: 0; accent-color: var(--t-fg-07974e); }
-.excel-options__input:focus-visible { outline: 2px solid var(--t-line-07974e); outline-offset: 2px; }
-.excel-states { display: flex; flex-wrap: wrap; gap: 10px 20px; }
-.excel-search { box-sizing: border-box; width: 100%; margin-bottom: 8px; }
-.excel-search__icon { flex-shrink: 0; }
-.excel-select-all { padding: 6px 0; font-size: 0.95rem; }
-.excel-company-list { max-height: 250px; overflow-y: auto; border-top: 1px solid var(--t-line-e0e6eb); border-bottom: 1px solid var(--t-line-e0e6eb); }
-.excel-options__excel-company { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; padding: 12px 4px; border-bottom: 1px solid var(--t-line-edf0f3); }
-.excel-company:last-child { border-bottom: 0; }
-.excel-company__name { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-.excel-company__name-strong { color: var(--t-fg-34473b); font-size: 0.95rem; font-weight: 600; }
-.excel-company__name-note { color: var(--t-fg-526159); font-size: 0.875rem; }
-.excel-empty { margin: 12px 0; color: var(--t-fg-526159); font-size: 0.95rem; line-height: 1.5; }
-.excel-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.excel-footer__inline { color: var(--t-fg-526159); font-size: 0.95rem; }
-.excel-footer__box { display: flex; flex-wrap: wrap; gap: 8px; }
-.excel-footer__button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-height: 44px; font-size: 0.95rem; }
-.cash-modal, .history-modal { display: flex; flex-direction: column; max-height: calc(100dvh - 40px); border-radius: 8px; }
-.cash-modal__body, .history-list { overflow-y: auto; min-height: 0; }
-.cash-modal__header, .cash-modal__footer, .history-modal__header, .history-modal__footer { flex-shrink: 0; }
-.cash-table__actions-button,.expense-programmed__button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
-.cash-table__actions { min-width: 260px; }
-.account-summary { display: grid; gap: 9px; margin: 0 0 20px; font-size: 12px; }
-.account-summary__box { display: flex; justify-content: space-between; gap: 12px; }
-.account-summary__term { color: var(--t-fg-68737c); }
-.account-summary__value { margin: 0; font-weight: 700; text-align: right; }
-.account-result { color: var(--t-fg-34473b); background: var(--t-bg-eef8f2); padding: 10px; font-size: 12px; line-height: 1.5; }
-.account-credit { color: var(--t-fg-08775f) !important; }
-.cash-table__cell--credit { color: var(--t-fg-005c36) !important; font-weight: 800; }
-.account-debt { color: var(--t-fg-a52c32) !important; }
-.history-summary { grid-template-columns: 1fr 1fr; }
-.history-summary__inline { font-size: 0.875rem; }
-.history-summary__strong { font-size: 1.25rem; }
-.history-date-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 40px; align-items: end; gap: 14px; width: calc(100% - 48px); max-width: 520px; margin: 8px auto 24px; flex-shrink: 0; }
-.history-date-filters__label { display: grid; gap: 6px; min-width: 0; color: var(--t-fg-445249); font-size: 0.95rem; font-weight: 600; }
-.history-date-filters__input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; border: 1px solid var(--t-line-e0e6eb); border-radius: 6px; background: var(--t-bg-ffffff); color: var(--t-fg-34473b); font: inherit; font-size: 0.95rem; }
-.history-date-filters__button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 42px; border: 1px solid var(--t-line-e0e6eb); border-radius: 6px; background: var(--t-bg-ffffff); color: var(--t-fg-526159); cursor: pointer; }
-.history-date-filters__input:focus-visible,.history-date-filters__button:focus-visible { outline: 2px solid var(--t-line-07974e); outline-offset: 2px; }
-.history-date-error { width: calc(100% - 48px); max-width: 520px; margin: 0 auto 16px; color: var(--t-fg-a52c32); font-size: 0.95rem; }
-.history-entry { padding-bottom: 18px; grid-template-columns: 16px minmax(0, 1fr) auto; }
-.history-entry__text,.history-entry__strong,.history-entry__time { overflow-wrap: anywhere; font-size: 0.95rem; }
-.history-entry__strong { font-size: 1rem; font-weight: 600; }
-.history-entry__aside .history-entry__bold { font-size: 1.05rem; }
-.expense-modal { width: min(100%, 480px); }
-.expense-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex-shrink: 0; border-bottom: 1px solid var(--t-line-e0e6eb); }
-.expense-tabs__button { min-height: 48px; padding: 12px 8px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--t-fg-526159); font: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; cursor: pointer; overflow-wrap: anywhere; }
-.expense-tabs__button[aria-selected="true"] { border-bottom-color: var(--t-line-07974e); color: var(--t-fg-08775f); background: var(--t-bg-eef8f2); }
-.expense-tabs__button:focus-visible { outline: 2px solid var(--t-line-07974e); outline-offset: -4px; }
-.expense-recurring { display: flex; align-items: center; gap: 8px; margin: 16px 0; color: var(--t-fg-526159); font-size: 12px; }
-.expense-recurring__input { accent-color: var(--t-fg-07974e); }
-.expense-modal__footer { display: flex; gap: 12px; }
-.expense-modal__footer-button.expense-modal__footer-button { flex: 1; min-width: 0; width: auto; min-height: 36px; white-space: normal; }
-.expense-programmed { margin-top: 0; }
-.expense-programmed__subheading { margin: 16px 0; font-size: 14px; line-height: 1.5; }
-.expense-programmed__count { display: block; color: var(--t-fg-68737c); font-size: 12px; font-weight: 400; }
-.expense-programmed__notice { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0; padding: 12px 0; border-top: 1px solid var(--t-line-e0e6eb); border-bottom: 1px solid var(--t-line-e0e6eb); color: var(--t-fg-526159); font-size: 12px; line-height: 1.5; }
-.expense-programmed__notice-icon { flex-shrink: 0; margin-top: 2px; }
-.expense-programmed__entry { padding: 16px 0; border-bottom: 1px solid var(--t-line-e0e6eb); }
-.expense-programmed__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.expense-programmed__detail { display: grid; gap: 4px; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
-.expense-programmed__detail-strong { font-size: 13px; }
-.expense-programmed__header .expense-programmed__actions { flex-shrink: 0; }
-.expense-programmed__toggle { display: inline-flex; align-items: center; gap: 8px; color: var(--t-fg-68737c); font-size: 12px; font-weight: 600; cursor: pointer; }
-.expense-programmed__toggle-input { margin: 0; accent-color: var(--t-fg-07974e); }
-.expense-programmed__status--active { color: var(--t-fg-08775f); }
-.expense-programmed__edit, .expense-programmed__delete { min-width: 36px; min-height: 36px; padding: 6px 10px; border: 1px solid var(--t-line-e0e6eb); border-radius: 6px; background: var(--t-bg-ffffff); font: inherit; font-size: 12px; cursor: pointer; }
-.expense-programmed__edit { color: var(--t-fg-08775f); }
-.expense-programmed__edit:focus-visible { outline: 2px solid var(--t-line-08775f); outline-offset: 2px; }
-.expense-programmed__delete { color: var(--t-fg-a52c32); }
-.expense-programmed__delete:focus-visible { outline: 2px solid var(--t-line-a52c32); outline-offset: 2px; }
-.expense-programmed__confirmation { margin-top: 16px; color: var(--t-fg-a52c32); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
-.expense-programmed__actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.expense-success { color: var(--t-fg-08775f); font-size: 12px; }
-button:disabled { opacity: .55; cursor: not-allowed; }
-@media (max-width: 980px) {
-  .cash-table__actions { min-width: 0; display: grid; gap: 8px; }
-  .cash-table__actions-button { width: 100%; min-height: 40px; }
-  .excel-footer { flex-direction: column; align-items: stretch; }
-  .excel-footer__box { width: 100%; }
-  .excel-footer__button { flex: 1; }
-}
+@layer blocks {
+  .excel-date-range { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .excel-date-range__label { display: grid; gap: 6px; min-width: 0; }
+  .excel-date-range__input { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--t-line-cfd9d3); border-radius: 8px; padding: 10px 12px; background: var(--t-bg-ffffff); color: var(--t-fg-24352b); font: inherit; }
+  .excel-date-range__input:focus-visible { outline: 2px solid var(--t-line-078844); outline-offset: 2px; }
+  .excel-modal { width: min(100%, 640px); }
+  .excel-options { min-width: 0; margin: 0 0 20px; padding: 0; border: 0; }
+  .excel-options__legend { margin-bottom: 10px; color: var(--t-fg-34473b); font-size: 0.95rem; font-weight: 700; }
+  .excel-options__label { display: flex; align-items: center; gap: 10px; min-height: 42px; color: var(--t-fg-445249); font-size: 0.95rem; cursor: pointer; }
+  .excel-options__input[type="checkbox"],.excel-options__input[type="radio"] { flex-shrink: 0; width: 18px; height: 18px; margin: 0; accent-color: var(--t-fg-07974e); }
+  .excel-options__input:focus-visible { outline: 2px solid var(--t-line-07974e); outline-offset: 2px; }
+  .excel-states { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+  .excel-search { box-sizing: border-box; width: 100%; margin-bottom: 8px; }
+  .excel-search__icon { flex-shrink: 0; }
+  .excel-select-all { padding: 6px 0; font-size: 0.95rem; }
+  .excel-company-list { max-height: 250px; overflow-y: auto; border-top: 1px solid var(--t-line-e0e6eb); border-bottom: 1px solid var(--t-line-e0e6eb); }
+  .excel-options__excel-company { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; padding: 12px 4px; border-bottom: 1px solid var(--t-line-edf0f3); }
+  .excel-company:last-child { border-bottom: 0; }
+  .excel-company__name { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+  .excel-company__name-value { color: var(--t-fg-34473b); font-size: 0.95rem; font-weight: 600; }
+  .excel-company__name-note { color: var(--t-fg-526159); font-size: 0.875rem; }
+  .excel-empty { margin: 12px 0; color: var(--t-fg-526159); font-size: 0.95rem; line-height: 1.5; }
+  .excel-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .excel-footer__count { color: var(--t-fg-526159); font-size: 0.95rem; }
+  .excel-footer__box { display: flex; flex-wrap: wrap; gap: 8px; }
+  .excel-footer__button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-height: 44px; font-size: 0.95rem; }
+  .cash-modal, .history-modal { display: flex; flex-direction: column; max-height: calc(100dvh - 40px); border-radius: 8px; }
+  .cash-modal__body, .history-list { overflow-y: auto; min-height: 0; }
+  .cash-modal__header, .cash-modal__footer, .history-modal__header, .history-modal__footer { flex-shrink: 0; }
+  .cash-table__actions-button,.expense-programmed__button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+  .cash-table__actions { min-width: 260px; }
+  .account-summary { display: grid; gap: 9px; margin: 0 0 20px; font-size: 12px; }
+  .account-summary__box { display: flex; justify-content: space-between; gap: 12px; }
+  .account-summary__term { color: var(--t-fg-68737c); }
+  .account-summary__value { margin: 0; font-weight: 700; text-align: right; }
+  .account-result { color: var(--t-fg-34473b); background: var(--t-bg-eef8f2); padding: 10px; font-size: 12px; line-height: 1.5; }
+  .account-credit { color: var(--t-fg-08775f) !important; }
+  .cash-table__cell--credit { color: var(--t-fg-005c36) !important; font-weight: 800; }
+  .account-debt { color: var(--t-fg-a52c32) !important; }
+  .history-summary { grid-template-columns: 1fr 1fr; }
+  .history-summary__label { font-size: 0.875rem; }
+  .history-summary__value { font-size: 1.25rem; }
+  .history-date-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 40px; align-items: end; gap: 14px; width: calc(100% - 48px); max-width: 520px; margin: 8px auto 24px; flex-shrink: 0; }
+  .history-date-filters__label { display: grid; gap: 6px; min-width: 0; color: var(--t-fg-445249); font-size: 0.95rem; font-weight: 600; }
+  .history-date-filters__input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; border: 1px solid var(--t-line-e0e6eb); border-radius: 6px; background: var(--t-bg-ffffff); color: var(--t-fg-34473b); font: inherit; font-size: 0.95rem; }
+  .history-date-filters__button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 42px; border: 1px solid var(--t-line-e0e6eb); border-radius: 6px; background: var(--t-bg-ffffff); color: var(--t-fg-526159); cursor: pointer; }
+  .history-date-filters__input:focus-visible,.history-date-filters__button:focus-visible { outline: 2px solid var(--t-line-07974e); outline-offset: 2px; }
+  .history-date-error { width: calc(100% - 48px); max-width: 520px; margin: 0 auto 16px; color: var(--t-fg-a52c32); font-size: 0.95rem; }
+  .history-entry { padding-bottom: 18px; grid-template-columns: 16px minmax(0, 1fr) auto; }
+  .history-entry__text,.history-entry__concept,.history-entry__time { overflow-wrap: anywhere; font-size: 0.95rem; }
+  .history-entry__concept { font-size: 1rem; font-weight: 600; }
+  .history-entry__aside .history-entry__amount { font-size: 1.05rem; }
+  .expense-modal { width: min(100%, 480px); }
+  .expense-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex-shrink: 0; border-bottom: 1px solid var(--t-line-e0e6eb); }
+  .expense-tabs__button { min-height: 48px; padding: 12px 8px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--t-fg-526159); font: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; cursor: pointer; overflow-wrap: anywhere; }
+  .expense-tabs__button[aria-selected="true"] { border-bottom-color: var(--t-line-07974e); color: var(--t-fg-08775f); background: var(--t-bg-eef8f2); }
+  .expense-tabs__button:focus-visible { outline: 2px solid var(--t-line-07974e); outline-offset: -4px; }
+  .expense-recurring { display: flex; align-items: center; gap: 8px; margin: 16px 0; color: var(--t-fg-526159); font-size: 12px; }
+  .expense-recurring__input { accent-color: var(--t-fg-07974e); }
+  .expense-modal__footer { display: flex; gap: 12px; }
+  .expense-modal__footer-button.expense-modal__footer-button { flex: 1; min-width: 0; width: auto; min-height: 36px; white-space: normal; }
+  .expense-programmed { margin-top: 0; }
+  .expense-programmed__subheading { margin: 16px 0; font-size: 14px; line-height: 1.5; }
+  .expense-programmed__count { display: block; color: var(--t-fg-68737c); font-size: 12px; font-weight: 400; }
+  .expense-programmed__notice { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0; padding: 12px 0; border-top: 1px solid var(--t-line-e0e6eb); border-bottom: 1px solid var(--t-line-e0e6eb); color: var(--t-fg-526159); font-size: 12px; line-height: 1.5; }
+  .expense-programmed__notice-icon { flex-shrink: 0; margin-top: 2px; }
+  .expense-programmed__entry { padding: 16px 0; border-bottom: 1px solid var(--t-line-e0e6eb); }
+  .expense-programmed__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .expense-programmed__detail { display: grid; gap: 4px; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+  .expense-programmed__detail-title { font-size: 13px; }
+  .expense-programmed__header .expense-programmed__actions { flex-shrink: 0; }
+  .expense-programmed__toggle { display: inline-flex; align-items: center; gap: 8px; color: var(--t-fg-68737c); font-size: 12px; font-weight: 600; cursor: pointer; }
+  .expense-programmed__toggle-input { margin: 0; accent-color: var(--t-fg-07974e); }
+  .expense-programmed__toggle--active { color: var(--t-fg-08775f); }
+  .expense-programmed__edit, .expense-programmed__delete { min-width: 36px; min-height: 36px; padding: 6px 10px; border: 1px solid var(--t-line-e0e6eb); border-radius: 6px; background: var(--t-bg-ffffff); font: inherit; font-size: 12px; cursor: pointer; }
+  .expense-programmed__edit { color: var(--t-fg-08775f); }
+  .expense-programmed__edit:focus-visible { outline: 2px solid var(--t-line-08775f); outline-offset: 2px; }
+  .expense-programmed__delete { color: var(--t-fg-a52c32); }
+  .expense-programmed__delete:focus-visible { outline: 2px solid var(--t-line-a52c32); outline-offset: 2px; }
+  .expense-programmed__confirmation { margin-top: 16px; color: var(--t-fg-a52c32); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+  .expense-programmed__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .expense-success { color: var(--t-fg-08775f); font-size: 12px; }
+  :is(.cash-charge, .cash-download, .cash-filter, .cash-history, .cash-metric, .cash-modal__confirm, .cash-modal__header-button, .cash-payment__button, .expense-programmed__delete, .expense-programmed__edit, .expense-tabs__button, .history-date-filters__button, .history-modal__footer-button, .history-modal__header-button):disabled { opacity: .55; cursor: not-allowed; }
+  @media (max-width: 980px) {
+    .cash-table__actions { min-width: 0; display: grid; gap: 8px; }
+    .cash-table__actions-button { width: 100%; min-height: 40px; }
+    .excel-footer { flex-direction: column; align-items: stretch; }
+    .excel-footer__box { width: 100%; }
+    .excel-footer__button { flex: 1; }
+  }
 
-@media (max-width: 450px) {
-  .cash-modal-layer { padding: 10px; }
-  .cash-modal, .history-modal { max-height: calc(100dvh - 20px); width: 100%; }
-  .history-date-filters, .history-date-error { width: 100%; max-width: none; }
-  .history-date-filters { gap: 10px; grid-template-columns: 1fr; }
-  .history-entry { grid-template-columns: 12px minmax(0, 1fr); }
-  .history-entry__aside { grid-column: 2; justify-items: start; padding-top: 0; }
+  @media (max-width: 450px) {
+    .cash-modal-layer { padding: 10px; }
+    .cash-modal, .history-modal { max-height: calc(100dvh - 20px); width: 100%; }
+    .history-date-filters, .history-date-error { width: 100%; max-width: none; }
+    .history-date-filters { gap: 10px; grid-template-columns: 1fr; }
+    .history-entry { grid-template-columns: 12px minmax(0, 1fr); }
+    .history-entry__aside { grid-column: 2; justify-items: start; padding-top: 0; }
+  }
 }
 </style>

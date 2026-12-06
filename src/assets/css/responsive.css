@@ -6,18 +6,33 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-body,
-#app {
+body {
   min-width: 0;
   max-width: 100%;
   overflow-x: clip;
 }
 
+/* Los select se adaptan a su contenedor: sin esto toman el ancho de la opción más larga
+   (por ejemplo, un rubro de nombre largo) y empujan el formulario fuera de la pantalla. */
 img,
 svg,
 video,
-canvas {
+canvas,
+select {
   max-width: 100%;
+}
+
+/* Etiquetas que apilan el texto y el control en una grilla de una columna: la columna no crece
+   más que la etiqueta, así un select con opciones largas no ensancha el formulario. */
+.postulante-offers__filter,
+.socio-profile__card-label {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Envoltura de las acciones que cada vista pone en el encabezado del socio: en pantallas
+   anchas no genera caja, y el botón se ubica junto a los íconos como cualquier herramienta. */
+.socio-header__actions {
+  display: contents;
 }
 
 .shell-menu-button,
@@ -56,7 +71,7 @@ canvas {
 
 .socio-header__title,
 .postulante-header__title,
-.admin-breadcrumb__bold {
+.admin-breadcrumb__current {
   overflow-wrap: break-word;
   word-break: normal;
   hyphens: manual;
@@ -269,7 +284,7 @@ canvas {
     display: none;
   }
 
-  .admin-breadcrumb__inline:first-child,.admin-breadcrumb__strong {
+  .admin-breadcrumb__root:first-child,.admin-breadcrumb__separator {
     display: none;
   }
 
@@ -430,25 +445,6 @@ canvas {
     align-items: stretch !important;
   }
 
-  #app .socio-offer-card {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-    padding: 18px;
-  }
-
-  #app .postulante-offers__list > :is(.offer-card, .application-card) {
-    padding: 18px;
-  }
-
-  #app .socio-offer-card__header h2 {
-    flex-basis: auto;
-  }
-
-  #app .postulante-offers__list .application-card__header {
-    flex-direction: row !important;
-    align-items: flex-start !important;
-  }
-
   .applicant-group-card__header {
     grid-template-columns: 44px minmax(0, 1fr);
   }
@@ -458,12 +454,13 @@ canvas {
   }
 
   .profile-card-postulante__actions,
-  .socio-offer-card__actions,
-  .profile-modal__actions,
-  .registration-card__actions,
-  .registration-success__actions,
-  .new-company-form__footer,
-  .modal__actions {
+.socio-offer-card__actions,
+.profile-modal__actions,
+.registration-card__actions,
+.registration-success__actions,
+.new-company-form__footer,
+.modal__actions,
+.profile-editor__actions {
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -471,12 +468,13 @@ canvas {
   }
 
   .profile-card-postulante__actions-app-button,
-  .profile-modal__actions-app-button,
-  .registration-card__actions-app-button,
-  .registration-success__actions-app-button,
-  .new-company-form__footer-link,
-  .new-company-form__footer-button,
-  .modal__actions-app-button {
+.profile-modal__actions-app-button,
+.registration-card__actions-app-button,
+.registration-success__actions-app-button,
+.new-company-form__footer-link,
+.new-company-form__footer-button,
+.modal__actions-app-button,
+.profile-editor__actions-app-button {
     width: 100%;
     justify-content: center;
   }
@@ -487,40 +485,6 @@ canvas {
 
   .registration__header-title {
     font-size: 1.15rem;
-  }
-
-  #app .registration__header {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 12px 16px;
-    padding: 12px 18px;
-  }
-
-  #app .registration__header h1 {
-    text-align: right;
-  }
-
-  #app .registration .stepper {
-    grid-column: 1 / -1;
-    width: 100%;
-    margin: 0;
-  }
-
-  #app .registration .stepper__list {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  #app .registration .stepper__step {
-    min-width: 0;
-    gap: 8px;
-    white-space: normal;
-  }
-
-  #app .registration-card {
-    width: calc(100% - 24px);
-    margin: 20px auto 32px;
-    padding: 24px;
   }
 
   .stepper__list {
@@ -585,39 +549,6 @@ canvas {
 }
 
 @media (max-width: 560px) {
-  #app .registration-card {
-    padding: 20px 16px;
-  }
-
-  #app .registration-card__step > h2 {
-    font-size: 1.25rem;
-  }
-
-  #app .registration .manual-cv-section__heading {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-
-  #app .registration .manual-cv-section__heading button {
-    justify-self: start;
-    max-width: calc(100% - 48px);
-    margin-left: 48px;
-  }
-
-  #app .registration .cv-mode-actions {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  #app .registration .stepper__step {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 6px;
-  }
-
-  #app .registration .stepper__label {
-    min-height: 2.8em;
-  }
 
   .admin-metrics,
   .cash-metrics {
@@ -669,5 +600,30 @@ canvas {
   .history-entry__aside {
     grid-column: 2;
     justify-items: start;
+  }
+}
+
+@media (max-width: 420px) {
+  /* En los celulares más angostos, los íconos del encabezado del socio (tema, campana, avatar y salida)
+     quedan juntos en una fila, y la acción de la página pasa a su propio renglón debajo. */
+  .socio-header {
+    align-items: start;
+  }
+
+  .socio-header__tools {
+    flex-wrap: wrap !important;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .socio-header__user {
+    gap: 8px;
+  }
+
+  .socio-header__actions {
+    display: flex;
+    order: 1;
+    flex-basis: 100%;
+    justify-content: flex-end;
   }
 }

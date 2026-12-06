@@ -233,7 +233,7 @@ describe('historial de suscripción de socios', () => {
       expect(items[0].find('time').text()).toBe(new Date('2020-01-15T00:00:00').toLocaleDateString('es-UY'))
       expect(items[1].text()).not.toContain('Fecha recuperada')
       expect(items[3].find('small').text()).toBe('Cancelado')
-      expect(items[3].find('.subscription-dot').classes()).toContain('subscription-dot--REINGRESO_PROGRAMADO')
+      expect(items[3].find('.subscription-dot').classes()).toContain('subscription-dot--reingreso-programado')
       // Socio activo y sin pendientes: no se ofrece reanudar.
       expect(detalle(wrapper).find('form').exists()).toBe(false)
       expect(detalle(wrapper).text()).not.toContain('No hay movimientos registrados.')

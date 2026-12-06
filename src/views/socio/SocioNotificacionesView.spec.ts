@@ -54,7 +54,7 @@ describe('listado de notificaciones del socio', () => {
     const wrapper = montar()
     await flushPromises()
     expect(wrapper.find('.shell').attributes('data-active')).toBe('notificaciones')
-    expect(wrapper.find('.socio-notifications__empty').text()).toBe('Cargando notificaciones...')
+    expect(wrapper.find('.socio-notifications-empty').text()).toBe('Cargando notificaciones...')
 
     pendiente.resolve([registro(1), registro(2, { leida: true })])
     await flushPromises()
@@ -107,7 +107,7 @@ describe('listado de notificaciones del socio', () => {
     const wrapper = montar()
     await flushPromises()
     expect(wrapper.text()).toContain('No se pudo conectar')
-    expect(wrapper.find('.socio-notifications__empty').text()).toBe('No tenés notificaciones por ahora.')
+    expect(wrapper.find('.socio-notifications-empty').text()).toBe('No tenés notificaciones por ahora.')
     expect(wrapper.find('.socio-notifications').exists()).toBe(false)
   })
 })

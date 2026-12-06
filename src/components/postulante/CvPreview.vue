@@ -55,33 +55,35 @@ async function abrirCompleto() {
     >
       <canvas v-show="estado === 'listo'" ref="canvas" class="cv-preview__canvas" />
       <span v-if="estado === 'cargando'" class="cv-preview__state">Cargando vista previa…</span>
-      <span v-else-if="estado === 'error'" class="cv-preview__state"><FileText :size="28" aria-hidden="true" />Vista previa no disponible. Tocá para abrir el PDF.</span>
+      <span v-else-if="estado === 'error'" class="cv-preview__state"><FileText class="cv-preview__state-icon" :size="28" aria-hidden="true" />Vista previa no disponible. Tocá para abrir el PDF.</span>
     </button>
     <div v-else class="cv-preview__frame cv-preview__frame--empty">
-      <span class="cv-preview__state"><FileText :size="28" aria-hidden="true" />Sin CV adjunto</span>
+      <span class="cv-preview__state"><FileText class="cv-preview__state-icon" :size="28" aria-hidden="true" />Sin CV adjunto</span>
     </div>
     <p v-if="errorAbrir" class="cv-preview__error" role="alert">{{ errorAbrir }}</p>
   </div>
 </template>
 
 <style scoped>
-.cv-preview { flex: 0 0 180px; width: 180px; }
-.cv-preview__frame {
-  display: grid; place-items: center; width: 180px; aspect-ratio: 1 / 1.414; padding: 0; overflow: hidden;
-  border: 1px solid var(--t-line-dce8df); border-radius: 10px; background: var(--t-bg-ffffff);
-  box-shadow: 0 2px 8px #163c2914; cursor: pointer; transition: box-shadow .15s, border-color .15s;
-}
-.cv-preview__frame:hover { border-color: var(--t-line-078844); box-shadow: 0 4px 14px #163c2926; }
-.cv-preview__frame:focus-visible { outline: 2px solid var(--t-line-078844); outline-offset: 3px; }
-.cv-preview__frame--empty { cursor: default; background: var(--t-bg-eaf5ee); }
-.cv-preview__frame--empty:hover { border-color: var(--t-line-dce8df); box-shadow: 0 2px 8px #163c2914; }
-.cv-preview__canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
-.cv-preview__state { display: grid; justify-items: center; gap: 8px; padding: 12px; font-size: .8rem; line-height: 1.4; text-align: center; color: var(--t-fg-64736a); }
-.cv-preview__error { margin: 6px 0 0; font-size: .8rem; color: var(--t-fg-b42318); }
-@media (max-width: 700px) {
-  .cv-preview, .cv-preview__frame { width: 140px; flex-basis: 140px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cv-preview__frame { transition: none; }
+@layer blocks {
+  .cv-preview { flex: 0 0 180px; width: 180px; }
+  .cv-preview__frame {
+    display: grid; place-items: center; width: 180px; aspect-ratio: 1 / 1.414; padding: 0; overflow: hidden;
+    border: 1px solid var(--t-line-dce8df); border-radius: 10px; background: var(--t-bg-ffffff);
+    box-shadow: 0 2px 8px #163c2914; cursor: pointer; transition: box-shadow .15s, border-color .15s;
+  }
+  .cv-preview__frame:hover { border-color: var(--t-line-078844); box-shadow: 0 4px 14px #163c2926; }
+  .cv-preview__frame:focus-visible { outline: 2px solid var(--t-line-078844); outline-offset: 3px; }
+  .cv-preview__frame--empty { cursor: default; background: var(--t-bg-eaf5ee); }
+  .cv-preview__frame--empty:hover { border-color: var(--t-line-dce8df); box-shadow: 0 2px 8px #163c2914; }
+  .cv-preview__canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .cv-preview__state { display: grid; justify-items: center; gap: 8px; padding: 12px; font-size: .8rem; line-height: 1.4; text-align: center; color: var(--t-fg-64736a); }
+  .cv-preview__error { margin: 6px 0 0; font-size: .8rem; color: var(--t-fg-b42318); }
+  @media (max-width: 700px) {
+    .cv-preview, .cv-preview__frame { width: 140px; flex-basis: 140px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cv-preview__frame { transition: none; }
+  }
 }
 </style>

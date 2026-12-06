@@ -53,11 +53,11 @@ const applications = [
         <header class="application-card__header applications-list__application-card-header">
           <span class="application-avatar">{{ application.initials }}</span>
           <div class="application-card__header-box">
-            <h2 class="application-card__header-heading applications-list__application-card-header-application-card-header-heading">{{ application.name }}</h2>
-            <p class="application-card__header-text applications-list__application-card-header-application-card-header-text">
-              <MapPin :size="15" aria-hidden="true" /> {{ application.location }}
+            <h2 class="application-card__header-heading applications-list__card-heading">{{ application.name }}</h2>
+            <p class="application-card__header-text applications-list__card-text">
+              <MapPin class="application-card__meta-icon" :size="15" aria-hidden="true" /> {{ application.location }}
               <span class="application-phone applications-list__application-phone">
-                <Phone :size="15" aria-hidden="true" /> {{ application.phone }}
+                <Phone class="application-card__meta-icon" :size="15" aria-hidden="true" /> {{ application.phone }}
               </span>
             </p>
           </div>
@@ -68,9 +68,9 @@ const applications = [
         </header>
         <div class="application-card__body applications-list__application-card-body">
           <strong class="application-profile-title applications-list__application-profile-title">Perfil: {{ application.profile }}</strong>
-          <p class="application-card__body-text applications-list__application-card-body-application-card-body-text">{{ application.description }}</p>
+          <p class="application-card__body-text applications-list__card-body-text">{{ application.description }}</p>
           <div class="application-tags applications-list__application-tags">
-            <span v-for="tag in application.tags" :key="tag" class="application-tags__inline applications-list__application-tags-application-tags-inline">{{ tag }}</span>
+            <span v-for="tag in application.tags" :key="tag" class="application-tags__tag applications-list__tag">{{ tag }}</span>
           </div>
           <button class="application-cv-button applications-list__application-cv-button" type="button">
             <Paperclip :size="15" /> Ver CV Completo

@@ -153,7 +153,7 @@ describe('comunicados del administrador', () => {
     await redactar(wrapper, '  Asamblea anual  ', '  Los esperamos el viernes.  ')
     const botones = wrapper.findAll('.communication-audiences button')
     await botones[1]!.trigger('click')
-    expect(botones[1]!.classes()).toContain('communication-audience--active')
+    expect(botones[1]!.classes()).toContain('communication-audiences__button--active')
     await wrapper.find('input[type="checkbox"]').setValue(true)
 
     const portal = wrapper.find('.preview-window article')
@@ -165,7 +165,7 @@ describe('comunicados del administrador', () => {
     expect(wrapper.find('.preview-email').text()).toContain('Asunto: CCISJ: Asamblea anual')
 
     await botones[0]!.trigger('click')
-    expect(botones[0]!.classes()).toContain('communication-audience--active')
+    expect(botones[0]!.classes()).toContain('communication-audiences__button--active')
     expect(portal.text()).toContain('Audiencia: Todos los socios')
   })
 

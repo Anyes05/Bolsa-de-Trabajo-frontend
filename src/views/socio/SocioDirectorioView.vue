@@ -80,7 +80,7 @@ function statusLabel(value: EstadoMorosidad) {
           </h2>
           <p class="socio-directory__banner-text">Como miembro directivo puedes ver el directorio de todos los socios del CCISJ, incluidos los inactivos.</p>
         </div>
-        <span class="socio-directory__banner-inline">Solo directivos</span>
+        <span class="socio-directory__banner-badge">Solo directivos</span>
       </div>
 
       <div class="socio-directory__toolbar">
@@ -116,9 +116,9 @@ function statusLabel(value: EstadoMorosidad) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="member in filtered" :key="member.id">
+            <tr v-for="member in filtered" :key="member.id" class="socio-directory__table-row">
               <td class="socio-directory__table-cell">
-                <strong class="socio-directory__table-strong">{{ member.razonSocial }}</strong>
+                <strong class="socio-directory__table-name">{{ member.razonSocial }}</strong>
                 <small class="socio-directory__table-note">Alta: {{ formatDate(member.fechaAlta) }}</small>
               </td>
               <td class="socio-directory__table-cell">{{ member.rubro || '—' }}</td>

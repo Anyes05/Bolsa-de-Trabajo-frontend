@@ -81,6 +81,8 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.contact-offer { display: grid; gap: 8px; margin-top: 16px; }
-.contact-offer__select { width: 100%; padding: 10px 12px; border: 1px solid var(--t-line-d8e2db); border-radius: 8px; background: var(--t-bg-ffffff); color: var(--t-fg-243028); font: inherit; }
+@layer blocks {
+  .contact-offer { display: grid; gap: 8px; margin-top: 16px; }
+  .contact-offer__select { width: 100%; padding: 10px 12px; border: 1px solid var(--t-line-d8e2db); border-radius: 8px; background: var(--t-bg-ffffff); color: var(--t-fg-243028); font: inherit; }
+}
 </style>

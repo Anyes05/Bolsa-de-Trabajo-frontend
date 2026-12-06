@@ -137,22 +137,24 @@ import BrandLogo from '../components/BrandLogo.vue'
 </template>
 
 <style scoped>
-.terms {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 32px 20px 64px;
-  color: var(--t-fg-24352b);
-  line-height: 1.6;
+@layer blocks {
+  .terms {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+    color: var(--t-fg-24352b);
+    line-height: 1.6;
+  }
+  .terms__header { margin: 0; }
+  .terms__back { margin: 12px 0 0; }
+  .terms__title { margin: 12px 0 8px; }
+  .terms__lead { margin: 0; }
+  .terms__section { margin: 0; }
+  .terms__heading { margin: 28px 0 0; font-size: 1.1rem; }
+  .terms__text { margin: 0; }
+  .terms__list { margin: 8px 0 0; padding-left: 1.25rem; }
+  .terms__item { margin: 0; }
+  .terms__link { color: var(--t-fg-08775f); text-decoration: none; }
+  .terms__link:hover { text-decoration: underline; }
 }
-.terms__header { margin: 0; }
-.terms__back { margin: 12px 0 0; }
-.terms__title { margin: 12px 0 8px; }
-.terms__lead { margin: 0; }
-.terms__section { margin: 0; }
-.terms__heading { margin: 28px 0 0; font-size: 1.1rem; }
-.terms__text { margin: 0; }
-.terms__list { margin: 8px 0 0; padding-left: 1.25rem; }
-.terms__item { margin: 0; }
-.terms__link { color: var(--t-fg-08775f); text-decoration: none; }
-.terms__link:hover { text-decoration: underline; }
 </style>

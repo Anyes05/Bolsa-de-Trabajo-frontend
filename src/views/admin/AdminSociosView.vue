@@ -252,7 +252,7 @@ async function resetClave() {
         <input v-model="onlyIncomplete" type="checkbox">
         Solo datos incompletos
       </label>
-      <span class="company-search-card__inline">{{ listado.data.value.totalElements }} socios listados</span>
+      <span class="company-search-card__summary">{{ listado.data.value.totalElements }} socios listados</span>
     </section>
 
     <AppAlert v-if="error">{{ error }}</AppAlert>
@@ -285,7 +285,7 @@ async function resetClave() {
                     :initials="socio.razonSocial.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase()"
                   />
                   <div class="company-table__name">
-                    <strong class="company-table__name-strong">{{ socio.razonSocial }}</strong>
+                    <strong class="company-table__name-value">{{ socio.razonSocial }}</strong>
                     <small class="company-table__name-note">{{ adminIdentificadorLabel(socio) }}</small>
                     <span v-if="(socio.camposFicticios?.length ?? 0) > 0" class="socio-incomplete">Datos incompletos</span>
                     <span v-if="socio.importadoMasivo && socio.accesoHabilitado === false" class="socio-no-access">Sin acceso</span>
@@ -298,7 +298,7 @@ async function resetClave() {
               <td class="company-table__cell">{{ socio.nombreRubro || '—' }}</td>
               <td class="company-table__cell">
                 <span class="cash-status" :class="`cash-status--${estadoMorosidadTone(socio.estadoMorosidad)}`">
-                  <i class="cash-status__italic" />{{ estadoMorosidadLabel[socio.estadoMorosidad] }}
+                  <i class="cash-status__dot" />{{ estadoMorosidadLabel[socio.estadoMorosidad] }}
                 </span>
               </td>
               <td class="company-table__cell">{{ socio.esDirectivo ? 'Sí' : 'No' }}</td>
@@ -312,7 +312,7 @@ async function resetClave() {
                   :aria-label="socio.activo ? 'Dar de baja al socio' : 'Reactivar socio'"
                   @click="toggleActive(socio)"
                 >
-                  <i class="company-toggle__italic" />
+                  <i class="company-toggle__knob" />
                 </button>
               </td>
               <td class="company-table__cell">
@@ -438,89 +438,91 @@ async function resetClave() {
 </template>
 
 <style scoped>
-.company-table__identity {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+@layer blocks {
+  .company-table__identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
 
-.company-table__avatar {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  background: var(--t-bg-008d45);
-  color: var(--t-fg-ffffff);
-  font-weight: 700;
-}
+  .company-table__avatar {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: var(--t-bg-008d45);
+    color: var(--t-fg-ffffff);
+    font-weight: 700;
+  }
 
-.socio-reset-clave {
-  display: grid;
-  gap: 10px;
-  margin: 4px 0 0;
-  padding: 14px;
-  border: 1px solid var(--t-line-e1e6eb);
-  border-radius: 12px;
-  background: var(--t-bg-f7faf8);
-}
+  .socio-reset-clave {
+    display: grid;
+    gap: 10px;
+    margin: 4px 0 0;
+    padding: 14px;
+    border: 1px solid var(--t-line-e1e6eb);
+    border-radius: 12px;
+    background: var(--t-bg-f7faf8);
+  }
 
-.socio-reset-clave__legend {
-  padding: 0 6px;
-  color: var(--t-fg-2f3e35);
-  font-size: 12px;
-  font-weight: 800;
-}
+  .socio-reset-clave__legend {
+    padding: 0 6px;
+    color: var(--t-fg-2f3e35);
+    font-size: 12px;
+    font-weight: 800;
+  }
 
-.socio-reset-clave__text,.socio-reset-clave__note {
-  color: var(--t-fg-6a7685);
-  font-size: 12px;
-  font-weight: 500;
-}
+  .socio-reset-clave__text,.socio-reset-clave__note {
+    color: var(--t-fg-6a7685);
+    font-size: 12px;
+    font-weight: 500;
+  }
 
-.socio-reset-clave__company-edit {
-  justify-self: start;
-}
+  .socio-reset-clave__company-edit {
+    justify-self: start;
+  }
 
-.socio-incomplete,
-.socio-no-access {
-  display: inline-block;
-  margin-top: 4px;
-  margin-right: 6px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-}
+  .socio-incomplete,
+  .socio-no-access {
+    display: inline-block;
+    margin-top: 4px;
+    margin-right: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
 
-.socio-incomplete {
-  background: var(--t-bg-fef9c3);
-  color: var(--t-fg-854d0e);
-}
+  .socio-incomplete {
+    background: var(--t-bg-fef9c3);
+    color: var(--t-fg-854d0e);
+  }
 
-.socio-no-access {
-  background: var(--t-bg-fff0f0);
-  color: var(--t-fg-ad2c31);
-}
+  .socio-no-access {
+    background: var(--t-bg-fff0f0);
+    color: var(--t-fg-ad2c31);
+  }
 
-.company-incomplete-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--t-fg-445249);
-  font-size: 13px;
-  font-weight: 600;
-}
+  .company-incomplete-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--t-fg-445249);
+    font-size: 13px;
+    font-weight: 600;
+  }
 
-.field-ficticio .field-ficticio__input,
-.field-ficticio .field-ficticio__select {
-  border-color: var(--t-line-ca8a04) !important;
-  background: var(--t-bg-fffbeb);
-}
+  .field-ficticio .field-ficticio__input,
+  .field-ficticio .field-ficticio__select {
+    border-color: var(--t-line-ca8a04) !important;
+    background: var(--t-bg-fffbeb);
+  }
 
-.socio-ficticios-list {
-  margin: 8px 0 0;
-  color: var(--t-fg-854d0e);
-  font-size: 13px;
+  .socio-ficticios-list {
+    margin: 8px 0 0;
+    color: var(--t-fg-854d0e);
+    font-size: 13px;
+  }
 }
 </style>

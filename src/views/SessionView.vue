@@ -49,7 +49,7 @@ function logout() {
       <BrandLogo class="session__card-brand-logo" variant="green" />
       <p class="session__card-text">Sesión iniciada</p>
       <h1 id="session-title" class="session__card-title">{{ auth.email }}</h1>
-      <span class="session__card-inline">{{ auth.role }}</span>
+      <span class="session__card-role">{{ auth.role }}</span>
       <AppButton type="button" @click="logout">
         <LogOut :size="16" aria-hidden="true" /> Cerrar sesión
       </AppButton>

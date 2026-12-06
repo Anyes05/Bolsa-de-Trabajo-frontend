@@ -401,11 +401,11 @@ onMounted(loadDisponibilidad)
         </div>
         <div v-if="disponibilidad" class="job-search-status__control">
           <span id="job-search-label">No busco trabajo actualmente</span>
-          <button type="button" class="job-search-status__switch" role="switch" aria-labelledby="job-search-label" aria-describedby="job-search-help" :aria-checked="disponibilidad.busquedaPausada" :disabled="disponibilidadLoading || disponibilidadSaving" @click="toggleDisponibilidad"><span class="job-search-status__switch-inline" /></button>
+          <button type="button" class="job-search-status__switch" role="switch" aria-labelledby="job-search-label" aria-describedby="job-search-help" :aria-checked="disponibilidad.busquedaPausada" :disabled="disponibilidadLoading || disponibilidadSaving" @click="toggleDisponibilidad"><span class="job-search-status__switch-knob" /></button>
         </div>
         <p id="job-search-help" class="job-search-status__help">{{ disponibilidad?.busquedaPausada ? 'Tus perfiles están ocultos para las búsquedas de socios. El administrador puede seguir viéndolos y vos podés editarlos. Desactivá esta opción cuando quieras volver a buscar trabajo.' : 'Podés pausar todos tus perfiles sin eliminar tu cuenta. Al reanudar la búsqueda se respeta la visibilidad individual de cada perfil.' }}</p>
         <p v-if="disponibilidadSaving" class="job-search-status__help" role="status">Guardando disponibilidad...</p>
-        <AppAlert v-if="disponibilidadError" tone="error">{{ disponibilidadError }} <button v-if="!disponibilidad" type="button" :disabled="disponibilidadLoading" @click="loadDisponibilidad">Reintentar</button></AppAlert>
+        <AppAlert v-if="disponibilidadError" class="job-search-status__alert" tone="error">{{ disponibilidadError }} <button v-if="!disponibilidad" type="button" :disabled="disponibilidadLoading" @click="loadDisponibilidad">Reintentar</button></AppAlert>
         <p v-if="disponibilidadMessage" class="job-search-status__confirmation" role="status">{{ disponibilidadMessage }}</p>
       </section>
       <div class="postulante-profiles__toolbar"><AppButton @click="openNewProfile">Agregar perfil profesional</AppButton></div>
@@ -413,7 +413,7 @@ onMounted(loadDisponibilidad)
 
       <article v-for="profile in profiles" :key="profile.id" class="profile-card-postulante">
         <header class="profile-card-postulante__header">
-          <div>
+          <div class="profile-card-postulante__header-main">
             <h2 class="profile-card-postulante__header-heading">{{ profile.nombre }}</h2>
             <span class="profile-card-postulante__visibility" :class="profile.visible && disponibilidad && !disponibilidad.busquedaPausada ? 'profile-card-postulante__visibility--visible' : 'profile-card-postulante__visibility--hidden'">{{ !profile.visible ? 'Perfil oculto' : !disponibilidad ? 'Visibilidad pendiente' : disponibilidad.busquedaPausada ? 'Oculto por búsqueda pausada' : 'Perfil visible' }}</span>
           </div>
@@ -423,7 +423,7 @@ onMounted(loadDisponibilidad)
           </div>
         </header>
         <div class="profile-card-postulante__details">
-          <p class="profile-card-postulante__details-text"><strong>Habilidades y áreas de interés:</strong> <span class="profile-card-postulante__skills"><span v-for="rubro in profile.rubros" :key="rubro" class="profile-card-postulante__skills-inline">{{ rubro }}</span></span></p>
+          <p class="profile-card-postulante__details-text"><strong>Habilidades y áreas de interés:</strong> <span class="profile-card-postulante__skills"><span v-for="rubro in profile.rubros" :key="rubro" class="profile-card-postulante__skill">{{ rubro }}</span></span></p>
           <p class="profile-card-postulante__details-text"><strong>Disponibilidad horaria:</strong> {{ availabilityLabel[profile.disponibilidadHoraria] }}</p>
           <p class="profile-card-postulante__details-text"><strong>Vehículo propio:</strong> {{ profile.tieneVehiculo ? 'Sí' : 'No' }}</p>
           <p class="profile-card-postulante__details-text"><strong>Libreta de conducir:</strong> {{ profile.libreta || 'No informada' }}</p>
@@ -432,7 +432,7 @@ onMounted(loadDisponibilidad)
         </div>
         <section class="profile-pdfs">
           <h3 class="profile-pdfs__subheading">CV del perfil</h3>
-          <p v-if="!cvsFor(profile.id).length">Este perfil todavía no tiene un CV. Podés subirlo o crearlo desde Editar.</p>
+          <p v-if="!cvsFor(profile.id).length" class="profile-pdfs__text">Este perfil todavía no tiene un CV. Podés subirlo o crearlo desde Editar.</p>
           <div v-for="cv in cvsFor(profile.id)" :key="cv.id" class="profile-pdfs__item">
             <span>{{ cv.nombreArchivo || 'CV del perfil' }}</span>
             <div class="profile-card-postulante__actions">
@@ -451,7 +451,7 @@ onMounted(loadDisponibilidad)
         <header class="modal__header"><h3 id="edit-profile-title" class="modal__header-subheading">{{ editing.id ? 'Editar perfil profesional' : 'Agregar perfil profesional' }}</h3><button type="button" class="modal__close" aria-label="Cerrar" @click="editing = null">×</button></header>
         <div class="modal__form-grid profile-editor">
           <label class="profile-editor__label">Nombre del perfil profesional *<input v-model="editing.nombre" class="profile-editor__input"></label>
-          <fieldset class="profile-editor__fieldset"><legend>Habilidades y áreas de interés</legend><p class="profile-editor__hint" aria-live="polite">Elegí hasta 4. Seleccionadas: {{ editing.rubros.length }} de 4.</p><div class="profile-card-postulante__skills"><button v-for="sector in sectors" :key="sector" class="profile-card-postulante__skills-button" type="button" :aria-pressed="editing.rubros.includes(sector)" :class="{ 'profile-card-postulante__skills-button--selected': editing.rubros.includes(sector) }" @click="toggleSector(sector)"><span v-if="editing.rubros.includes(sector)" aria-hidden="true">✓ </span>{{ sector }}</button></div></fieldset>
+          <fieldset class="profile-editor__fieldset"><legend>Habilidades y áreas de interés</legend><p class="profile-editor__hint" aria-live="polite">Elegí hasta 4. Seleccionadas: {{ editing.rubros.length }} de 4.</p><div class="profile-editor__skills"><button v-for="sector in sectors" :key="sector" class="profile-editor__skills-button" type="button" :aria-pressed="editing.rubros.includes(sector)" :class="{ 'profile-editor__skills-button--selected': editing.rubros.includes(sector) }" @click="toggleSector(sector)"><span v-if="editing.rubros.includes(sector)" class="profile-editor__skills-check" aria-hidden="true">✓ </span>{{ sector }}</button></div></fieldset>
           <label class="profile-editor__label">Disponibilidad Horaria *<select v-model="editing.disponibilidadHoraria" class="profile-editor__select"><option value="FULL_TIME">Tiempo completo</option><option value="INDEFINIDO">Cualquier horario</option><option value="PART_TIME">Part-time</option></select></label>
           <label class="modal__checkbox profile-editor__label">
             <input v-model="editing.tieneVehiculo" class="modal__checkbox-input" type="checkbox">
@@ -467,13 +467,13 @@ onMounted(loadDisponibilidad)
           <AppAlert v-if="editorError">{{ editorError }}</AppAlert>
           <section class="profile-pdfs profile-pdfs--editor">
             <h4 class="profile-pdfs__minor-heading">CV de este perfil{{ editing.id ? '' : ' (opcional)' }}</h4>
-            <p v-if="editing.id">Un único documento por perfil. Reemplazarlo actualiza también el CV de sus postulaciones vinculadas.</p>
-            <p v-else>Podés subir un PDF o crear el CV con el formulario. Se guarda junto con el perfil al tocar «Crear perfil».</p>
+            <p v-if="editing.id" class="profile-pdfs__text">Un único documento por perfil. Reemplazarlo actualiza también el CV de sus postulaciones vinculadas.</p>
+            <p v-else class="profile-pdfs__text">Podés subir un PDF o crear el CV con el formulario. Se guarda junto con el perfil al tocar «Crear perfil».</p>
             <div v-for="cv in editingCvs" :key="cv.id" class="profile-pdfs__item">
               <span>{{ cv.nombreArchivo || 'CV del perfil' }}</span>
-              <div class="profile-card-postulante__actions">
-                <AppButton class="profile-card-postulante__actions-app-button" variant="secondary" @click="openDownload(cv.downloadUrl)">Descargar</AppButton>
-                <AppButton class="profile-card-postulante__actions-app-button" variant="danger" :disabled="uploading" @click="deleteCv(cv.id)">Eliminar</AppButton>
+              <div class="profile-editor__actions">
+                <AppButton class="profile-editor__actions-app-button" variant="secondary" @click="openDownload(cv.downloadUrl)">Descargar</AppButton>
+                <AppButton class="profile-editor__actions-app-button" variant="danger" :disabled="uploading" @click="deleteCv(cv.id)">Eliminar</AppButton>
               </div>
             </div>
             <div class="profile-pdfs__upload">
@@ -492,30 +492,32 @@ onMounted(loadDisponibilidad)
 </template>
 
 <style scoped>
-.job-search-status { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 24px; padding: 24px; border: 1px solid var(--t-line-dce8df); border-radius: 16px; background: var(--t-bg-ffffff); box-shadow: 0 4px 18px #163c2908; }
-.job-search-status__heading { display: flex; align-items: center; gap: 14px; }
-.job-search-status__icon { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 14px; color: var(--t-fg-087c42); background: var(--t-bg-eaf5ee); }
-.job-search-status__heading-h2 { margin: 0; font-size: 1.05rem; color: var(--t-fg-24352b); }
-.job-search-status__heading-text { margin: 5px 0 0; font-size: .875rem; color: var(--t-fg-087c42); }
-.job-search-status--paused { border-color: var(--t-line-e4dcc6); background: var(--t-bg-fffdf8); }
-.job-search-status--paused .job-search-status__icon { color: var(--t-fg-886322); background: var(--t-bg-f7eed8); }
-.job-search-status--paused .job-search-status__state { color: var(--t-fg-886322); }
-.job-search-status__control { display: flex; align-items: center; gap: 14px; font-size: .875rem; color: var(--t-fg-344b3d); }
-.job-search-status__switch { display: flex; align-items: center; flex-shrink: 0; width: 48px; height: 28px; padding: 3px; border: 1px solid var(--t-line-bdcfc3); border-radius: 20px; background: var(--t-bg-dce7df); cursor: pointer; }
-.job-search-status__switch-inline { width: 20px; height: 20px; border-radius: 50%; background: var(--t-bg-ffffff); box-shadow: 0 1px 3px #163c2933; transition: transform .18s; }
-.job-search-status__switch[aria-checked="true"] { background: var(--t-bg-078844); border-color: var(--t-line-078844); }
-.job-search-status__switch[aria-checked="true"] .job-search-status__switch-inline { transform: translateX(20px); }
-.job-search-status__switch:focus-visible { outline: 2px solid var(--t-line-078844); outline-offset: 3px; }
-.job-search-status__switch:disabled { cursor: wait; opacity: .6; }
-.job-search-status__help, .job-search-status__confirmation { grid-column: 1 / -1; margin: 0; font-size: .875rem; line-height: 1.6; color: var(--t-fg-64736a); }
-.job-search-status__confirmation { color: var(--t-fg-087c42); }
-.job-search-status > :deep(.app-alert) { grid-column: 1 / -1; }
-.profile-editor__hint { margin: 4px 0 10px; font-size: .85rem; color: var(--t-fg-64736a); }
-@media (max-width: 700px) {
-  .job-search-status { grid-template-columns: 1fr; padding: 20px; gap: 16px; }
-  .job-search-status__control { justify-content: space-between; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .job-search-status__switch-inline { transition: none; }
+@layer blocks {
+  .job-search-status { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 24px; padding: 24px; border: 1px solid var(--t-line-dce8df); border-radius: 16px; background: var(--t-bg-ffffff); box-shadow: 0 4px 18px #163c2908; }
+  .job-search-status__heading { display: flex; align-items: center; gap: 14px; }
+  .job-search-status__icon { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 14px; color: var(--t-fg-087c42); background: var(--t-bg-eaf5ee); }
+  .job-search-status__heading-h2 { margin: 0; font-size: 1.05rem; color: var(--t-fg-24352b); }
+  .job-search-status__heading-text { margin: 5px 0 0; font-size: .875rem; color: var(--t-fg-087c42); }
+  .job-search-status--paused { border-color: var(--t-line-e4dcc6); background: var(--t-bg-fffdf8); }
+  .job-search-status--paused .job-search-status__icon { color: var(--t-fg-886322); background: var(--t-bg-f7eed8); }
+  .job-search-status--paused .job-search-status__state { color: var(--t-fg-886322); }
+  .job-search-status__control { display: flex; align-items: center; gap: 14px; font-size: .875rem; color: var(--t-fg-344b3d); }
+  .job-search-status__switch { display: flex; align-items: center; flex-shrink: 0; width: 48px; height: 28px; padding: 3px; border: 1px solid var(--t-line-bdcfc3); border-radius: 20px; background: var(--t-bg-dce7df); cursor: pointer; }
+  .job-search-status__switch-knob { width: 20px; height: 20px; border-radius: 50%; background: var(--t-bg-ffffff); box-shadow: 0 1px 3px #163c2933; transition: transform .18s; }
+  .job-search-status__switch[aria-checked="true"] { background: var(--t-bg-078844); border-color: var(--t-line-078844); }
+  .job-search-status__switch[aria-checked="true"] .job-search-status__switch-knob { transform: translateX(20px); }
+  .job-search-status__switch:focus-visible { outline: 2px solid var(--t-line-078844); outline-offset: 3px; }
+  .job-search-status__switch:disabled { cursor: wait; opacity: .6; }
+  .job-search-status__help, .job-search-status__confirmation { grid-column: 1 / -1; margin: 0; font-size: .875rem; line-height: 1.6; color: var(--t-fg-64736a); }
+  .job-search-status__confirmation { color: var(--t-fg-087c42); }
+  .job-search-status__alert { grid-column: 1 / -1; }
+  .profile-editor__hint { margin: 4px 0 10px; font-size: .85rem; color: var(--t-fg-64736a); }
+  @media (max-width: 700px) {
+    .job-search-status { grid-template-columns: 1fr; padding: 20px; gap: 16px; }
+    .job-search-status__control { justify-content: space-between; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .job-search-status__switch-knob { transition: none; }
+  }
 }
 </style>

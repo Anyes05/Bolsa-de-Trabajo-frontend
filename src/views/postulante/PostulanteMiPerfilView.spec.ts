@@ -77,7 +77,7 @@ describe('mi perfil del postulante', () => {
 
       const wrapper = await montar()
       expect(postulanteService.personalProfile).toHaveBeenLastCalledWith('tok')
-      expect(wrapper.find('.personal-profile__photo-inline').text()).toBe('AM')
+      expect(wrapper.find('.personal-profile__photo-initials').text()).toBe('AM')
       expect(wrapper.find('.personal-profile__photo-image').exists()).toBe(false)
       const inputs = formDatos(wrapper).findAll('input:not([type="file"])')
       expect((inputs[0].element as HTMLInputElement).value).toBe('Ana María Pérez')

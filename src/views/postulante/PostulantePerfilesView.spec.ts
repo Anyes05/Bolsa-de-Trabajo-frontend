@@ -142,7 +142,7 @@ describe('mis perfiles profesionales', () => {
       expect(primera.find('.profile-card-postulante__header-heading').text()).toBe('Perfil 1')
       expect(primera.find('.profile-card-postulante__visibility').text()).toBe('Perfil visible')
       expect(primera.find('.profile-card-postulante__visibility').classes()).toContain('profile-card-postulante__visibility--visible')
-      expect(primera.findAll('.profile-card-postulante__skills-inline').map((r) => r.text())).toEqual(['Ventas', 'Salud'])
+      expect(primera.findAll('.profile-card-postulante__skill').map((r) => r.text())).toEqual(['Ventas', 'Salud'])
       const detalle = primera.find('.profile-card-postulante__details').text()
       expect(detalle).toContain('Part-time')
       expect(detalle).toContain('Vehículo propio: Sí')
@@ -291,7 +291,7 @@ describe('mis perfiles profesionales', () => {
       expect(boton(modal(wrapper), 'Subir CV')).toBeUndefined()
 
       await modal(wrapper).find('.profile-editor__input').setValue('Vendedor')
-      const rubros = modal(wrapper).findAll('.profile-card-postulante__skills-button')
+      const rubros = modal(wrapper).findAll('.profile-editor__skills-button')
       expect(modal(wrapper).find('.profile-editor__hint').text()).toBe('Elegí hasta 4. Seleccionadas: 0 de 4.')
       for (const rubro of rubros.slice(0, 4)) await rubro.trigger('click')
       // El rubro elegido queda marcado (clase, tilde y aria-pressed) y se cuenta.
@@ -304,9 +304,9 @@ describe('mis perfiles profesionales', () => {
       // Quitar uno libera el cupo y borra el aviso.
       await rubros[0].trigger('click')
       expect(modal(wrapper).text()).not.toContain('máximo de 4 rubros')
-      expect(rubros[0].classes()).not.toContain('profile-card-postulante__skills-button--selected')
+      expect(rubros[0].classes()).not.toContain('profile-editor__skills-button--selected')
       expect(rubros[0].text()).toBe('Ventas')
-      expect(rubros[1].classes()).toContain('profile-card-postulante__skills-button--selected')
+      expect(rubros[1].classes()).toContain('profile-editor__skills-button--selected')
 
       await modal(wrapper).find('select').setValue('PART_TIME')
       const casillas = modal(wrapper).findAll('input[type="checkbox"]')
@@ -721,7 +721,7 @@ describe('mis perfiles profesionales', () => {
     async function nuevoPerfil(wrapper: VueWrapper) {
       await boton(wrapper, 'Agregar perfil profesional').trigger('click')
       await modal(wrapper).find('.profile-editor__input').setValue('Cajera')
-      await modal(wrapper).findAll('.profile-card-postulante__skills-button')[0].trigger('click')
+      await modal(wrapper).findAll('.profile-editor__skills-button')[0].trigger('click')
     }
 
     it('crea el perfil y después le sube el PDF elegido', async () => {

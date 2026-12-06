@@ -177,7 +177,7 @@ async function sendCredentialsMail() {
           Al reenviar se genera una clave nueva y el plazo de 24 horas corre desde ese momento.
         </p>
         <AppAlert v-if="mailError">{{ mailError }}</AppAlert>
-        <p v-if="mailSent" class="socio-profile__hint">{{ mailSent }}</p>
+        <p v-if="mailSent" class="new-company-form__hint">{{ mailSent }}</p>
         <footer class="new-company-form__footer">
           <button class="new-company-cancel new-company-form__footer-button" type="button" @click="router.push({ name: 'admin-socios' })">Ir al listado</button>
           <button class="new-company-submit new-company-form__footer-button" type="button" :disabled="mailBusy" @click="sendCredentialsMail">
@@ -269,7 +269,9 @@ async function sendCredentialsMail() {
 </template>
 
 <style scoped>
-.new-company-submit {
-  gap: 7px;
+@layer blocks {
+  .new-company-submit {
+    gap: 7px;
+  }
 }
 </style>

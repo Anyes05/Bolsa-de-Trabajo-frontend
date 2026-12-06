@@ -1,0 +1,7 @@
+/* Orden de las capas de estilos. Se importa primero en main.ts, antes que cualquier
+   componente, para que este orden valga en todo el paquete. Tres capas:
+   - «blocks»: variables, base, bloques y adaptación a pantallas (también los estilos de los .vue).
+   - «refinements»: ajustes visuales que se aplican encima de los bloques.
+   - «refinements-important»: los pocos ajustes con !important. Con !important el orden de las
+     capas se invierte (gana la primera), por eso esta capa va primera en la lista. */
+@layer refinements-important, blocks, refinements;

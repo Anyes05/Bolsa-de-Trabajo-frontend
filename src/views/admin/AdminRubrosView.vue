@@ -101,7 +101,7 @@ async function toggleActivo(rubro: RubroAdmin) {
         <Search :size="17" />
         <input v-model="query" class="company-search__input" placeholder="Buscar rubro...">
       </label>
-      <span class="company-search-card__inline">{{ activos }} activos · {{ listado.data.value.pagina.totalElements }} listados</span>
+      <span class="company-search-card__summary">{{ activos }} activos · {{ listado.data.value.pagina.totalElements }} listados</span>
     </section>
 
     <AppAlert v-if="error">{{ error }}</AppAlert>
@@ -122,12 +122,12 @@ async function toggleActivo(rubro: RubroAdmin) {
           <tbody class="company-table__tbody">
             <tr v-for="rubro in filtered" :key="rubro.id" class="company-table__row">
               <td class="company-table__name company-table__cell">
-                <strong class="company-table__name-strong">{{ rubro.nombreRubro }}</strong>
+                <strong class="company-table__name-value">{{ rubro.nombreRubro }}</strong>
                 <small class="company-table__name-note">ID {{ rubro.id }}</small>
               </td>
               <td class="company-table__cell">
                 <span class="cash-status" :class="rubro.activo ? 'cash-status--green' : 'cash-status--red'">
-                  <i class="cash-status__italic" />{{ rubro.activo ? 'Activo' : 'Inactivo' }}
+                  <i class="cash-status__dot" />{{ rubro.activo ? 'Activo' : 'Inactivo' }}
                 </span>
               </td>
               <td class="company-table__cell">
@@ -138,7 +138,7 @@ async function toggleActivo(rubro: RubroAdmin) {
                   :aria-label="rubro.activo ? 'Desactivar rubro' : 'Activar rubro'"
                   @click="toggleActivo(rubro)"
                 >
-                  <i class="company-toggle__italic" />
+                  <i class="company-toggle__knob" />
                 </button>
               </td>
               <td class="company-table__cell">
@@ -188,13 +188,15 @@ async function toggleActivo(rubro: RubroAdmin) {
 </template>
 
 <style scoped>
-.rubro-form-card {
-  width: min(100%, 520px);
-}
+@layer blocks {
+  .rubro-form-card {
+    width: min(100%, 520px);
+  }
 
-.new-company-card__header-heading {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  .new-company-card__header-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
 }
 </style>

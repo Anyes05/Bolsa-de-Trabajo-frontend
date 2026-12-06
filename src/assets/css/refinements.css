@@ -1,0 +1,1452 @@
+/* =========================================================
+   REFINEMENTS — ajustes visuales sobre los bloques
+   Se cargan en la capa «refinements», posterior a «blocks» (ver styles.css):
+   por eso ganan sobre los estilos de cada bloque sin necesitar más especificidad.
+   ========================================================= */
+
+/* ---- Ajustes generales y de cada bloque ---- */
+
+.app {
+  min-height: 100vh;
+  isolation: isolate;
+}
+
+* {
+  letter-spacing: 0;
+}
+
+h1,
+h2,
+h3,
+p {
+  text-wrap: pretty;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease,
+    box-shadow 180ms ease, transform 180ms ease, opacity 180ms ease;
+}
+
+input,
+select,
+textarea {
+  border-color: var(--t-line-cedbd3);
+  background-color: var(--t-bg-ffffffeb);
+  color: var(--color-text);
+  box-shadow: inset 0 1px 2px rgb(20 59 42 / 3%);
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--t-line-9fbaaa);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 0;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 4px rgb(7 135 71 / 10%);
+}
+
+.app-button {
+  min-height: 46px;
+  border-radius: 11px;
+  box-shadow: none;
+}
+
+.app-button--primary {
+  background: var(--color-brand);
+  box-shadow: 0 8px 18px rgb(7 135 71 / 18%);
+}
+
+.app-button--primary:hover:not(:disabled) {
+  background: var(--color-brand-dark);
+  box-shadow: 0 12px 24px rgb(7 95 56 / 22%);
+  transform: translateY(-2px);
+}
+
+.app-button--secondary:hover:not(:disabled),
+.app-button--ghost:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.app-alert {
+  border-width: 1px 1px 1px 4px;
+  box-shadow: 0 8px 24px rgb(20 59 42 / 5%);
+}
+
+/* Acceso y autenticación */
+
+.access {
+  grid-template-columns: minmax(300px, 38vw) 1fr;
+  background: transparent;
+}
+
+.brand-panel {
+  position: relative;
+  overflow: hidden;
+  padding: 42px clamp(30px, 5vw, 76px);
+  background-color: var(--t-bg-075f38);
+  background-image: linear-gradient(155deg, #087e49 0%, #096b45 38%, #0b543b 72%, #123e30 100%);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+.brand-panel::after {
+  content: "CCISJ";
+  position: absolute;
+  right: -18px;
+  bottom: -44px;
+  color: var(--t-fg-ffffff0d);
+  font-family: var(--font-display);
+  font-size: 9rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.brand-panel__copy {
+  position: relative;
+  z-index: 1;
+  margin-top: auto;
+  margin-bottom: 24px;
+}
+
+.brand-panel__copy-title {
+  max-width: 12ch;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.brand-panel__copy-text {
+  max-width: 38ch;
+  color: var(--t-fg-d2e9dc);
+  font-size: 1rem;
+}
+
+.brand-panel__benefits {
+  margin: 20px 0 auto;
+}
+
+.brand-panel__benefits-item {
+  color: var(--t-fg-edf8f1);
+}
+
+.access__content {
+  position: relative;
+  padding: 46px 28px;
+  background: transparent;
+}
+
+.access-card,
+.login-form,
+.session__card {
+  width: min(100%, 480px);
+  padding: 34px;
+  border: 1px solid var(--t-line-cfded5d9);
+  border-radius: 20px;
+  background: var(--t-bg-fffefdf0);
+  box-shadow: var(--shadow-lift);
+  animation: surface-enter 480ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.access-card__title,
+.login-form__heading-heading,
+.session__card-title {
+  font-family: var(--font-display);
+  color: var(--t-fgv-brand-deep);
+  font-weight: 700;
+}
+
+.role-option {
+  min-height: 92px;
+  margin: 14px 0;
+  padding: 16px;
+  border: 1px solid var(--t-line-d8e2dc);
+  border-radius: 14px;
+  background: var(--t-bg-ffffffd1);
+  box-shadow: 0 4px 14px rgb(20 59 42 / 4%);
+}
+
+.role-option:hover {
+  border-color: var(--color-brand-muted);
+  background: var(--t-bg-fbfefc);
+  box-shadow: 0 14px 30px rgb(20 59 42 / 10%);
+  transform: translateX(5px);
+}
+
+.role-option__icon,
+.login-form__icon {
+  border: 1px solid var(--t-line-07874714);
+  border-radius: 12px;
+}
+
+.role-option--admin .role-option__icon {
+  border-color: var(--t-line-4169a91a);
+}
+
+/* Registro */
+
+.registration {
+  --text-xs: .75rem;
+  --text-sm: .875rem;
+  --text-md: .9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --font-display: var(--font-family);
+  background: transparent;
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+
+.registration__header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 24px;
+  min-height: 80px;
+  padding: 12px 30px;
+  background: linear-gradient(110deg, #106343, #103f31);
+  box-shadow: 0 8px 30px rgb(20 59 42 / 14%);
+}
+
+.registration__logo {
+  width: 136px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.registration__divider {
+  display: none;
+}
+
+.registration__header-title {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.registration-card {
+  width: min(calc(100% - 48px), 900px);
+  max-width: 900px;
+  margin: 32px auto 48px;
+  padding: 32px 36px;
+  border: 1px solid var(--t-line-dbe6df);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  animation: surface-enter 420ms ease both;
+}
+
+.registration-card__heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 1.5rem;
+  color: var(--t-fgv-brand-deep);
+}
+
+.registration-card__heading,
+.cv-option-panel__subheading,
+.experience-form__subheading,
+.manual-cv-section__minor-heading {
+  font-family: var(--font-family);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.registration-card__step-text {
+  margin: 12px 0 24px;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}
+
+.registration-card__step-icon,
+.registration-success__icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--t-line-cee3d5);
+  border-radius: 10px;
+  color: var(--t-fgv-brand-dark);
+  background: var(--color-brand-soft);
+}
+
+.registration-success__icon {
+  margin-bottom: 16px;
+}
+
+:is(.registration__brand, .registration__back, .registration-terms__link, .registration-card__actions-app-button, .sector-picker__chip, .availability__choice, .cv-mode-actions__button, .upload-files__clear, .upload-files__remove, .manual-cv-section__heading-button, .manual-cv-entry__remove, .manual-cv-language__button):focus-visible {
+  outline: 2px solid var(--color-brand-muted);
+  outline-offset: 3px;
+}
+
+.form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 20px;
+}
+
+.form-grid > * {
+  min-width: 0;
+}
+
+.registration-card__notice {
+  align-items: flex-start;
+  padding: 14px 16px;
+  background: var(--color-accent-blue-soft);
+  border-color: var(--t-line-d7e3f2);
+  color: var(--t-fg-395978);
+}
+
+.registration-card__notice-icon {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.registration-card__actions {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 24px;
+}
+
+.stepper__list {
+  gap: 20px;
+  color: var(--t-fg-c4dfd0);
+  font-size: .8125rem;
+}
+
+.stepper__step {
+  gap: 10px;
+  opacity: 1;
+  line-height: 1.4;
+}
+
+.stepper__step--active,
+.stepper__step--done {
+  opacity: 1;
+}
+
+.stepper__marker {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--t-line-ffffff40);
+  box-shadow: none;
+}
+
+.registration :is(.experience-form, .cv-option-panel) {
+  margin-top: 24px;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  background: transparent;
+  box-shadow: none;
+}
+
+.cv-mode-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cv-mode-actions__button {
+  padding: 12px 16px;
+  border-width: 1px;
+  border-radius: 8px;
+  line-height: 1.4;
+  transform: none;
+}
+
+.cv-mode-actions__icon {
+  flex-shrink: 0;
+}
+
+.manual-cv-section {
+  gap: 16px;
+  margin-top: 24px;
+  padding-top: 24px;
+  border-color: var(--color-border);
+}
+
+.manual-cv-section__heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.manual-cv-section__minor-heading {
+  gap: 12px;
+  color: var(--color-text);
+}
+
+.manual-cv-section__heading-button {
+  min-height: 40px;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--t-fgv-brand-dark);
+  line-height: 1.4;
+}
+
+.manual-cv-section__heading-button:hover {
+  background: var(--color-brand-soft);
+}
+
+.manual-cv-entry {
+  gap: 16px;
+  padding: 0 0 0 16px;
+  border: 0;
+  border-left: 2px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.manual-cv-entry__grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+
+.manual-cv-entry__grid-label, .manual-cv-language__label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.manual-cv-section__textarea {
+  min-height: 100px;
+  line-height: 1.6;
+}
+
+.manual-cv-entry__check-input {
+  width: 18px;
+  height: 18px;
+}
+
+.manual-cv-language {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+  align-items: end;
+}
+
+.manual-cv-language__button {
+  justify-content: center;
+  width: 36px;
+  height: var(--control-height);
+}
+
+.upload-files__item {
+  align-items: flex-start;
+  border-color: var(--color-border);
+  padding: 12px;
+  font-size: var(--text-sm);
+}
+
+.upload-files__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.upload-files__remove {
+  flex-shrink: 0;
+  min-height: 40px;
+}
+
+.availability__choice,
+.cv-mode-actions__button,
+.upload-placeholder,
+.experience-form,
+.cv-option-panel,
+.manual-cv-entry {
+  border-color: var(--t-line-d7e4dc);
+  background: var(--color-surface-soft);
+  box-shadow: 0 6px 18px rgb(20 59 42 / 4%);
+}
+
+.availability__choice:hover,
+.cv-mode-actions__button:hover {
+  border-color: var(--color-brand-muted);
+  background: var(--t-bg-f1f9f4);
+  transform: translateY(-2px);
+}
+
+.availability__choice--selected,
+.cv-mode-actions__button--active {
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
+  box-shadow: 0 0 0 3px rgb(7 135 71 / 8%);
+}
+
+/* Shells y navegación */
+
+.admin-shell,
+.socio-shell,
+.postulante-shell {
+  min-height: 100vh;
+  background: transparent;
+}
+
+.admin-sidebar,
+.socio-sidebar,
+.postulante-sidebar {
+  background-color: var(--t-bg-103a2b);
+  background-image: linear-gradient(165deg, #106343 0%, #105139 35%, #103f31 70%, #173b30 100%);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: 10px 0 36px rgb(16 58 43 / 12%);
+}
+
+.admin-sidebar__brand,
+.socio-sidebar__brand,
+.postulante-sidebar__brand {
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--t-line-ffffff1a);
+}
+
+.admin-sidebar__label {
+  color: var(--t-fg-9bc4ad);
+  text-transform: uppercase;
+}
+
+.admin-nav__item,
+.socio-nav__item,
+.postulante-nav__item {
+  position: relative;
+  min-height: 46px;
+  border-radius: 11px;
+  color: var(--t-fg-d9e9df);
+}
+
+.admin-nav__item::before,
+.socio-nav__item::before,
+.postulante-nav__item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 3px;
+  height: 0;
+  border-radius: 3px;
+  background: var(--t-bg-79d69e);
+  transition: height 180ms ease;
+}
+
+.admin-nav__item:hover,
+.socio-nav__item:hover,
+.postulante-nav__item:hover {
+  color: var(--t-fg-ffffff);
+  background: var(--t-bg-ffffff14);
+  transform: translateX(3px);
+}
+
+.admin-nav__item--active,
+.socio-nav__item--active,
+.postulante-nav__item--active {
+  color: var(--t-fg-ffffff);
+  background: var(--t-bg-ffffff21);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
+}
+
+.admin-nav__item--active::before,
+.socio-nav__item--active::before,
+.postulante-nav__item--active::before {
+  height: 22px;
+}
+
+.admin-topbar,
+.socio-header,
+.postulante-header {
+  min-height: 76px;
+  border-bottom: 1px solid var(--t-line-d3e1d8cc);
+  background: var(--t-bg-fffefde0);
+  box-shadow: 0 8px 24px rgb(20 59 42 / 5%);
+  backdrop-filter: blur(16px);
+}
+
+.notification-bell,
+.shell-exit {
+  border-color: var(--t-line-d5e1d9);
+  background: var(--t-bg-ffffffcc);
+}
+
+.notification-bell:hover,
+.shell-exit:hover {
+  border-color: var(--color-brand-muted);
+  background: var(--color-brand-soft);
+  transform: translateY(-1px);
+}
+
+.admin-topbar__avatar,
+.socio-header__avatar,
+.postulante-header__avatar {
+  border: 2px solid var(--t-line-ffffff);
+  background: var(--color-brand-soft);
+  color: var(--t-fgv-brand-dark);
+  box-shadow: 0 0 0 1px #d5e1d9, 0 6px 14px rgb(20 59 42 / 10%);
+}
+
+.admin-page,
+.socio-shell__body,
+.postulante-shell__body {
+  --text-xs: .75rem;
+  --text-sm: .875rem;
+  --text-md: .9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  width: 100%;
+  max-width: 1500px;
+  min-width: 0;
+  margin-inline: auto;
+  font-family: var(--font-family);
+  font-size: var(--text-md);
+  line-height: 1.6;
+  animation: none;
+}
+
+.application-card__header-heading,
+.application-card__title,
+.bolsa__count,
+.cash-modal__header-heading,
+.communication-editor__heading,
+.fee-current__heading,
+.fee-panel__step-heading,
+.fee-history__heading,
+.history-modal__header-heading,
+.job-search-status__heading-h2,
+.new-company-card__header-heading,
+.notification-modal--page .notification-modal__header-heading,
+.offer-card__title,
+.offer-form-modal__header-heading,
+.postulante-notification-card__heading,
+.profile-card-postulante__header-heading,
+.profile-modal--page .profile-modal__name,
+.socio-application-card__heading,
+.socio-directory__banner-heading,
+.socio-notification-card__header-heading,
+.socio-offer-card__header-heading,
+.socio-profile__identity-heading,
+.subscription-detail__heading,
+.applicant-group-card__header-subheading,
+.communication-previous__subheading,
+.expense-programmed__subheading,
+.modal__header-subheading,
+.personal-profile__subheading,
+.preview-email__subheading,
+.preview-window__subheading,
+.profile-card__name,
+.profile-modal--page .profile-modal__block-subheading,
+.profile-pdfs__minor-heading,
+.profile-pdfs__subheading,
+.socio-profile__card-minor-heading,
+.socio-profile__card-subheading,
+.socio-profile__logout-subheading,
+.subscription-resume__subheading,
+.subscription-timeline__subheading {
+  font-family: var(--font-family);
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.application-card__header-heading,
+.application-card__title,
+.bolsa__count,
+.cash-modal__header-heading,
+.communication-editor__heading,
+.fee-current__heading,
+.fee-panel__step-heading,
+.fee-history__heading,
+.history-modal__header-heading,
+.job-search-status__heading-h2,
+.new-company-card__header-heading,
+.notification-modal--page .notification-modal__header-heading,
+.offer-card__title,
+.offer-form-modal__header-heading,
+.postulante-notification-card__heading,
+.profile-card-postulante__header-heading,
+.profile-modal--page .profile-modal__name,
+.socio-application-card__heading,
+.socio-directory__banner-heading,
+.socio-notification-card__header-heading,
+.socio-offer-card__header-heading,
+.socio-profile__identity-heading,
+.subscription-detail__heading {
+  font-size: var(--text-lg);
+}
+
+.applicant-group-card__header-subheading,
+.communication-previous__subheading,
+.expense-programmed__subheading,
+.modal__header-subheading,
+.personal-profile__subheading,
+.preview-email__subheading,
+.preview-window__subheading,
+.profile-card__name,
+.profile-modal--page .profile-modal__block-subheading,
+.profile-pdfs__minor-heading,
+.profile-pdfs__subheading,
+.socio-profile__card-minor-heading,
+.socio-profile__card-subheading,
+.socio-profile__logout-subheading,
+.subscription-resume__subheading,
+.subscription-timeline__subheading {
+  font-size: 1rem;
+}
+
+.account-summary__value,
+.admin-applicant-filter,
+.admin-back-button,
+.admin-modal__card-text,
+.admin-page__eyebrow,
+.admin-page__heading-subtitle,
+.admin-search,
+.app-alert__text,
+.applicant-group-card__contact,
+.applicant-search,
+.application-card__body-text,
+.application-card__header-text,
+.bolsa__sort,
+.cash-amount,
+.cash-modal__header-text,
+.cash-payment-detail,
+.cash-receipt-detail__value,
+.cash-search,
+.communication-draft,
+.communication-editor__label,
+.communication-modal__meta,
+.communication-popup-option,
+.communication-previous__text,
+.company-button,
+.company-incomplete-filter,
+.company-search,
+.delete-account__text,
+.excel-date-range__label,
+.excel-options__label,
+.expense-programmed__notice,
+.expense-programmed__toggle,
+.expense-recurring,
+.expense-type-hint,
+.fee-current__intro-text,
+.fee-input,
+.fee-warning,
+.history-date-filters__label,
+.history-entry__text,
+.history-modal__header-text,
+.import-file,
+.job-search-status__help,
+.job-search-status__state,
+.modal-profile,
+.modal__checkbox,
+.modal__text,
+.new-company-cancel,
+.new-company-card__header-text,
+.new-company-check,
+.new-company-form__label,
+.new-company-form__wide,
+.notification-modal__body-text,
+.notification-modal__eyebrow,
+.offer-card__applied,
+.offer-card__company,
+.offer-card__description,
+.offer-card__meta,
+.offer-form__label,
+.offer-form__radio,
+.offer-form__visibility-help,
+.offer-form__wide,
+.personal-profile__form-label,
+.personal-profile__photo-label,
+.personal-profile__text,
+.postulante-notification-card__text,
+.postulante-offers__filter,
+.preview-window__text,
+.profile-card-postulante__details-text,
+.profile-editor__hint,
+.profile-editor__label,
+.profile-pdfs__text,
+.socio-application-card__status-label,
+.socio-application-card__text,
+.socio-directory__banner-text,
+.socio-directory__filter,
+.socio-directory__search,
+.socio-notification-card__body-text,
+.socio-offer-card__apps,
+.socio-offer-card__meta,
+.socio-offer-card__text,
+.socio-profile__avatar,
+.socio-profile__card-label,
+.socio-profile__hint,
+.socio-profile__identity-text,
+.socio-profile__logout-text,
+.socio-profile__mail-heading-text,
+.socio-profile__mail-help,
+.socio-profile__photo-button,
+.subscription-detail__text,
+.subscription-search,
+.fee-panel__intro-text,
+.new-company-form__hint,
+.modal__field-label {
+  overflow-wrap: anywhere;
+}
+
+:is(.admin-toolbar, .applicant-toolbar, .company-actions, .cash-toolbar) {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+:is(.admin-search, .applicant-search, .company-search, .cash-search) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+:is(.admin-form-grid, .new-company-form, .socio-profile__row, .profile-editor, .personal-profile__form) > * {
+  min-width: 0;
+}
+
+.admin-page__heading,
+.socio-header__titles,
+.postulante-header__titles {
+  position: relative;
+}
+
+.admin-page__heading-title,
+.socio-header__title,
+.postulante-header__title {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: 1.625rem;
+  line-height: 1.3;
+  color: var(--t-fgv-brand-deep);
+  font-weight: 700;
+}
+
+:is(.admin-page__heading-subtitle, .socio-header__subtitle, .postulante-header__subtitle) {
+  margin: 6px 0 0;
+  color: var(--color-text-muted);
+  font-size: .9375rem;
+  line-height: 1.5;
+}
+
+.admin-page__eyebrow {
+  color: var(--t-fgv-accent-blue);
+}
+
+/* Superficies, tarjetas y paneles */
+
+:is(
+  .cash-metric,
+  .cash-table-card,
+  .company-search-card,
+  .company-table-card,
+  .admin-table-panel,
+  .admin-panel,
+  .fee-panel,
+  .new-company-card,
+  .communication-editor,
+  .socio-offer-card,
+  .applicant-group-card,
+  .profile-card,
+  .socio-application-card,
+  .socio-directory__panel,
+  .socio-notification,
+  .socio-profile__card,
+  .offer-card,
+  .application-card,
+  .profile-card-postulante,
+  .personal-profile__form
+) {
+  border-color: var(--t-line-dbe6df);
+  border-radius: var(--radius-md);
+  background: var(--t-bg-fffefdf0);
+  box-shadow: var(--shadow-sm);
+}
+
+:is(
+  .socio-offer-card,
+  .applicant-group-card,
+  .profile-card,
+  .offer-card,
+  .application-card,
+  .profile-card-postulante,
+  .socio-notification
+):hover {
+  border-color: var(--t-line-bed3c5);
+  box-shadow: var(--shadow-lift);
+  transform: none;
+}
+
+.socio-offer-card {
+  grid-template-columns: minmax(0, 1fr) 148px;
+  align-items: start;
+  gap: 24px;
+  padding: 24px;
+}
+
+.socio-offer-card__body {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+:is(.socio-offer-card__header, .profile-card-postulante__header) {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.socio-offer-card__header-heading {
+  flex: 1 1 240px;
+  margin: 0;
+}
+
+.socio-offer-card__meta {
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.socio-offer-card__text {
+  margin: 0;
+  color: var(--color-text);
+  font-size: .9375rem;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+
+.socio-offer-card__actions {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.socio-offer-card__edit, .socio-offer-card__pause, .socio-offer-card__resume, .socio-offer-card__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: auto;
+  min-height: 40px;
+  padding: 8px 12px;
+  line-height: 1.4;
+}
+
+:is(.offer-card__category, .socio-offer-card__status, .application-card__status, .application-card__pill, .profile-card-postulante__visibility) {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 5px 10px;
+  font-size: .75rem;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:is(.offer-card__company, .application-card__company) {
+  margin-top: 6px;
+  font-size: .875rem;
+  line-height: 1.5;
+  color: var(--t-fgv-brand-dark);
+}
+
+:is(.applicant-group-card__identity, .profile-card__identity, .socio-application-card__main, .profile-card-postulante__header-main, .profile-card-postulante__actions), :is(.applicant-group-card__identity, .profile-card__identity, .socio-application-card__main, .profile-card-postulante__header-main, .profile-editor__actions) {
+  min-width: 0;
+}
+
+:is(.profile-card__tags, .profile-card-postulante__skills, .applicant-group-card__actions), :is(.profile-card__tags, .profile-editor__skills, .applicant-group-card__actions) {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:is(.applicant-group-card__contact-icon, .socio-application-card__icon, .application-card__meta-icon, .cv-preview__state-icon),
+:is(.applicant-group-card__avatar, .socio-application-card__avatar, .application-card__icon) {
+  flex-shrink: 0;
+}
+
+.cash-metric {
+  position: relative;
+  overflow: hidden;
+}
+
+.postulante-offers__list > :is(.offer-card, .application-card) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px;
+}
+
+.postulante-offers__list :is(.offer-card__header, .application-card__header) {
+  align-items: flex-start;
+  gap: 12px 20px;
+}
+
+.offer-card__header {
+  flex-wrap: wrap;
+}
+
+.application-card--postulante .application-card__header {
+  justify-content: flex-start;
+}
+
+.offer-card__heading, .application-card--postulante .application-card__header-box, .application-card--postulante .application-card__preview {
+  min-width: 0;
+}
+
+.postulante-offers__list :is(.offer-card__title, .application-card__title) {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.postulante-offers__list :is(.offer-card__meta, .offer-card__description) {
+  display: block;
+  margin: 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.offer-card__description {
+  color: var(--color-text);
+  white-space: pre-line;
+}
+
+.postulante-offers__list :is(.offer-card__footer, .application-card__footer) {
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 16px;
+}
+
+.offer-card__applied {
+  margin: 0;
+  font-size: .875rem;
+  color: var(--t-fgv-brand-dark);
+}
+
+.application-card--postulante .application-card__body {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.application-card--postulante .application-card__footer-text {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.cash-metric::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--color-brand);
+  opacity: .55;
+}
+
+.cash-metric:nth-child(2)::after {
+  background: var(--color-accent-blue);
+}
+
+.cash-metric:nth-child(3)::after {
+  background: var(--color-accent-amber);
+}
+
+.cash-metric:nth-child(4)::after {
+  background: var(--color-accent-coral);
+}
+
+.cash-metric__icon,
+.admin-metric__icon,
+.application-card__icon,
+.profile-modal__cv-icon {
+  border-radius: 12px;
+}
+
+.bolsa__filters {
+  border: 1px solid var(--t-line-dbe6df);
+  border-radius: var(--radius-md);
+  background: var(--t-bg-fffefde6);
+  box-shadow: var(--shadow-sm);
+}
+
+.filter-group__select,
+.sector-picker__select,
+.postulante-offers__filter-select {
+  border-color: var(--t-line-cedbd3);
+  background-color: var(--t-bg-ffffff);
+}
+
+.filter-group__option {
+  border-radius: 9px;
+}
+
+.filter-group__option:hover {
+  background: var(--color-brand-soft);
+}
+
+.filter-group__option--active,
+.cash-filter--active {
+  color: var(--t-fgv-brand-dark);
+  background: var(--color-brand-soft);
+  box-shadow: inset 0 0 0 1px rgb(7 135 71 / 18%);
+}
+
+.profile-card__tag,
+.application-card__pill,
+.profile-card-postulante__skill,
+.profile-editor__skills-check,
+.profile-editor__skills-button,
+.socio-application-card__item {
+  background: var(--t-bg-edf4ef);
+  color: var(--t-fg-365847);
+}
+
+/* Rubros elegibles del editor de perfil: la regla anterior les quita el color de "seleccionado"
+   por especificidad, así que el estado elegido se marca acá con la misma prioridad. */
+
+.profile-editor__skills-button {
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+
+.profile-editor__skills-button:hover {
+  border-color: var(--t-line-078844);
+}
+
+.profile-editor__skills-button:focus-visible {
+  outline: 2px solid var(--t-line-078844);
+  outline-offset: 2px;
+}
+
+.profile-editor__skills-button--selected {
+  background: var(--t-bg-078844);
+  border-color: var(--t-line-078844);
+  color: var(--t-fg-ffffff);
+}
+
+/* Tablas */
+
+:is(.cash-table, .company-table, .admin-table, .socio-directory__table) {
+  border-collapse: separate;
+  border-spacing: 0;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.cash-table__header-cell, .cash-table__cell, .company-table__header-cell, .company-table__cell, .socio-directory__table-header-cell, .socio-directory__table-cell) {
+  vertical-align: middle;
+}
+
+:is(.cash-table__header-cell, .company-table__header-cell, .socio-directory__table-header-cell) {
+  color: var(--t-fg-52665a);
+  background: var(--t-bg-edf4ef);
+  text-transform: uppercase;
+}
+
+:is(.cash-table__row, .company-table__row, .socio-directory__table-row) {
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+:is(.cash-table__row, .company-table__row, .socio-directory__table-row):hover {
+  background: var(--t-bg-f3faf6);
+  box-shadow: inset 3px 0 var(--color-brand);
+}
+
+.cash-status,
+.application-card__status,
+.profile-card-postulante__visibility,
+.socio-directory__status {
+  border: 1px solid currentColor;
+  border-color: var(--t-line-07874724);
+}
+
+/* Modales y capas */
+
+:is(
+  .profile-modal__backdrop,
+  .offer-form-modal__backdrop,
+  .modal__backdrop,
+  .cash-modal-layer,
+  .admin-modal__backdrop,
+  .shell-backdrop
+) {
+  background-color: var(--t-bg-0c261b9e);
+  backdrop-filter: blur(5px);
+}
+
+.modal {
+  inset: 0;
+  z-index: 80;
+  height: auto;
+  margin: 0;
+  padding: 24px;
+  transform: none;
+}
+
+:is(
+  .profile-modal__panel,
+  .offer-form-modal__panel,
+  .modal__panel,
+  .cash-modal,
+  .history-modal,
+  .excel-modal,
+  .expense-modal,
+  .publish-modal,
+  .admin-modal__card
+) {
+  border: 1px solid var(--t-line-ffffffa6);
+  background: var(--color-surface);
+  animation: modal-enter 260ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+:is(
+  .profile-modal__header,
+  .offer-form-modal__header,
+  .modal__header,
+  .cash-modal__header,
+  .publish-modal__header
+) {
+  background-image: linear-gradient(90deg, var(--t-bg-ffffff0d) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+:is(.profile-modal__name, .offer-form-modal__header-heading, .modal__header-subheading, .cash-modal__header-heading) {
+  font-family: var(--font-family);
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+:is(.profile-modal__body, .offer-form, .modal__text, .modal__form-grid, .cash-modal__body) {
+  background: var(--color-surface);
+}
+
+:is(.profile-modal__actions, .offer-form__actions, .modal__actions, .cash-modal__footer) {
+  border-color: var(--t-line-dbe6df);
+  background: var(--t-bg-f5f9f6);
+}
+
+.socio-toast {
+  border: 1px solid var(--t-line-c9ded0);
+  border-left: 4px solid var(--color-brand);
+  border-radius: var(--radius-md);
+  background: var(--t-bg-fffefdf5);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(12px);
+  animation: toast-enter 340ms ease both;
+}
+
+/* Detalles y movimiento */
+
+.admin-page > *,
+.socio-shell__body > *,
+.postulante-shell__body > * {
+  animation: content-enter 420ms ease both;
+}
+
+.admin-page > :nth-child(2),
+.socio-shell__body > :nth-child(2),
+.postulante-shell__body > :nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.admin-page > :nth-child(3),
+.socio-shell__body > :nth-child(3),
+.postulante-shell__body > :nth-child(3) {
+  animation-delay: 90ms;
+}
+
+:is(.admin-page, .socio-shell__body, .postulante-shell__body) > :is(
+  .modal,
+  .profile-modal,
+  .offer-form-modal,
+  .cash-modal-layer,
+  .admin-modal
+) {
+  animation: none;
+  transform: none;
+}
+
+.socio-nav__count,
+.notification-bell__badge {
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+@media (max-width: 980px) {
+
+.brand-panel {
+    padding: 22px 24px;
+  }
+
+.brand-panel__copy {
+    margin: 14px 0 0;
+  }
+
+.brand-panel__copy-title {
+    max-width: none;
+    font-size: 1.8rem;
+  }
+
+.access__content {
+    padding: 26px 16px 38px;
+  }
+
+.admin-topbar,
+.socio-header,
+.postulante-header {
+    min-height: 68px;
+  }
+}
+
+@media (max-width: 720px) {
+
+.access-card,
+.login-form,
+.session__card,
+.registration-card {
+    padding: 22px 18px;
+    border-radius: 16px;
+  }
+
+.registration-card {
+    margin-top: 22px;
+  }
+
+.registration-card__heading {
+    font-size: 1.55rem;
+  }
+
+.modal {
+    padding: 12px;
+  }
+
+:is(
+    .socio-offer-card,
+    .applicant-group-card,
+    .profile-card,
+    .offer-card,
+    .application-card,
+    .profile-card-postulante,
+    .socio-notification
+  ):hover {
+    transform: none;
+  }
+}
+
+/* ---- Ajustes para pantallas angostas ---- */
+
+.app {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+@media (max-width: 980px) {
+
+.socio-offer-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 18px;
+  }
+
+.postulante-offers__list > :is(.offer-card, .application-card) {
+    padding: 18px;
+  }
+
+.socio-offer-card__header-heading {
+    flex-basis: auto;
+  }
+
+.registration__header {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px 16px;
+    padding: 12px 18px;
+  }
+
+.registration__header-title {
+    text-align: right;
+  }
+
+.stepper {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0;
+  }
+
+.stepper__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+.stepper__step {
+    min-width: 0;
+    gap: 8px;
+    white-space: normal;
+  }
+
+.registration-card {
+    width: calc(100% - 24px);
+    margin: 20px auto 32px;
+    padding: 24px;
+  }
+}
+
+@media (max-width: 560px) {
+
+.registration-card {
+    padding: 20px 16px;
+  }
+
+.registration-card__heading {
+    font-size: 1.25rem;
+  }
+
+.manual-cv-section__heading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+.manual-cv-section__heading-button {
+    justify-self: start;
+    max-width: calc(100% - 48px);
+    margin-left: 48px;
+  }
+
+.cv-mode-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+.stepper__step {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+  }
+
+.stepper__label {
+    min-height: 2.8em;
+  }
+}

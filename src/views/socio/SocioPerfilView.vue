@@ -348,7 +348,7 @@ function logout() {
               :disabled="mailBusy"
               @click="toggleSilenciarCorreos"
             >
-              <span class="socio-profile__switch-inline" />
+              <span class="socio-profile__switch-knob" />
             </button>
           </div>
           <p id="silenciar-correos-help" class="socio-profile__mail-help">

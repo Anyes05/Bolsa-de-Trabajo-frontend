@@ -1,0 +1,80 @@
+/* =========================================================
+   REFINEMENTS-IMPORTANT — ajustes que deben ganar incluso sobre los !important de los bloques.
+   Con !important, el orden de las capas se invierte: gana la primera. Por eso esta capa
+   se declara antes que «blocks» en styles.css. Contiene solo declaraciones !important.
+   ========================================================= */
+
+.registration :is(.experience-form, .cv-option-panel) {
+  padding: 24px 0 0 !important;
+  border-radius: 0 !important;
+}
+
+.cv-mode-actions__button {
+  min-height: 56px !important;
+}
+
+.manual-cv-entry__check-input {
+  min-height: 0 !important;
+}
+
+.manual-cv-language__button {
+  padding: 0 !important;
+}
+
+.modal {
+  width: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+}
+
+:is(
+  .profile-modal__panel,
+  .offer-form-modal__panel,
+  .modal__panel,
+  .cash-modal,
+  .history-modal,
+  .excel-modal,
+  .expense-modal,
+  .publish-modal,
+  .admin-modal__card
+) {
+  border-radius: var(--radius-lg) !important;
+  box-shadow: 0 28px 70px rgb(5 34 21 / 28%) !important;
+}
+
+:is(
+  .profile-modal__header,
+  .offer-form-modal__header,
+  .modal__header,
+  .cash-modal__header,
+  .publish-modal__header
+) {
+  background-color: var(--color-brand-dark) !important;
+}
+
+@media (max-width: 720px) {
+  .admin-page,
+  .socio-shell__body,
+  .postulante-shell__body {
+    padding-top: 20px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 980px) {
+  .application-card--postulante .application-card__header {
+    flex-direction: row !important;
+    align-items: flex-start !important;
+  }
+}

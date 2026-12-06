@@ -242,7 +242,7 @@ describe('alta de nuevo socio', () => {
       expect(wrapper.find('header strong').text()).toBe('Ferretería Sur')
       expect((wrapper.find('input[autocomplete="off"]').element as HTMLInputElement).value).toBe('Sur-2025')
       expect(wrapper.findAll('p strong').at(-1)!.text()).toBe('contacto@sur.uy')
-      expect(wrapper.find('.socio-profile__hint').text()).toBe('Credenciales enviadas a contacto@sur.uy')
+      expect(wrapper.find('.new-company-form__hint').text()).toBe('Credenciales enviadas a contacto@sur.uy')
       expect(boton(wrapper, 'Reenviar mail al socio').exists()).toBe(true)
     })
 
@@ -253,7 +253,7 @@ describe('alta de nuevo socio', () => {
         credencialesEnviadas: true, credencialesEnvioMensaje: null, emailContacto: null, passwordProvisional: null,
       }))
       await enviar(wrapper)
-      expect(wrapper.find('.socio-profile__hint').text()).toBe('Credenciales enviadas automáticamente por correo.')
+      expect(wrapper.find('.new-company-form__hint').text()).toBe('Credenciales enviadas automáticamente por correo.')
       expect(wrapper.findAll('p strong').at(-1)!.text()).toBe('cuenta@sur.uy')
       expect((wrapper.find('input[autocomplete="off"]').element as HTMLInputElement).value).toBe('')
     })
@@ -266,7 +266,7 @@ describe('alta de nuevo socio', () => {
       }))
       await enviar(wrapper)
       expect(wrapper.text()).toContain('No se pudo enviar el correo')
-      expect(wrapper.find('.socio-profile__hint').exists()).toBe(false)
+      expect(wrapper.find('.new-company-form__hint').exists()).toBe(false)
       expect(wrapper.findAll('p strong').at(-1)!.text()).toBe('su correo registrado')
       expect(boton(wrapper, 'Reintentar envío de mail').exists()).toBe(true)
     })
@@ -277,7 +277,7 @@ describe('alta de nuevo socio', () => {
       vi.mocked(socioService.createSocio).mockResolvedValueOnce(socio({ credencialesEnviadas: false, credencialesEnvioMensaje: null }))
       await enviar(wrapper)
       expect(wrapper.text()).toContain('Socio creado correctamente')
-      expect(wrapper.find('.socio-profile__hint').exists()).toBe(false)
+      expect(wrapper.find('.new-company-form__hint').exists()).toBe(false)
       expect(wrapper.text()).not.toContain('No se pudo')
     })
 
@@ -352,7 +352,7 @@ describe('alta de nuevo socio', () => {
 
       envio.resolve({ destinatario: 'contacto@sur.uy', passwordProvisional: 'Nueva-999', mensaje: 'ok' })
       await flushPromises()
-      expect(wrapper.find('.socio-profile__hint').text()).toBe('Mail enviado a contacto@sur.uy con las credenciales y el aviso de 24 horas.')
+      expect(wrapper.find('.new-company-form__hint').text()).toBe('Mail enviado a contacto@sur.uy con las credenciales y el aviso de 24 horas.')
       expect((wrapper.find('input[autocomplete="off"]').element as HTMLInputElement).value).toBe('Nueva-999')
       expect(boton(wrapper, 'Reenviar mail al socio').attributes('disabled')).toBeUndefined()
     })

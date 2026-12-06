@@ -157,7 +157,7 @@ onMounted(load)
       <form v-else-if="profile" class="personal-profile__form" @submit.prevent="save">
         <div class="personal-profile__photo">
           <img v-if="profile.fotoUrl" class="personal-profile__photo-image" :src="profile.fotoUrl" alt="Foto de perfil">
-          <span v-else class="personal-profile__photo-inline">{{ profile.nombreCompleto.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() }}</span>
+          <span v-else class="personal-profile__photo-initials">{{ profile.nombreCompleto.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() }}</span>
           <label class="personal-profile__photo-label"><input class="personal-profile__photo-input personal-profile__form-input" type="file" accept="image/jpeg,image/png,image/webp" :disabled="uploadingPhoto" @change="onPhotoChange"><span>{{ uploadingPhoto ? 'Subiendo foto...' : 'Cambiar foto' }}</span></label>
         </div>
         <label class="personal-profile__form-label">Nombre y apellido *
@@ -182,8 +182,8 @@ onMounted(load)
         <footer class="personal-profile__form-footer"><AppButton :loading="saving" type="submit">Guardar datos personales</AppButton></footer>
       </form>
       <form class="personal-profile__form" aria-labelledby="applicant-password-title" @submit.prevent="updatePassword">
-        <h3 id="applicant-password-title">Cambiar contraseña</h3>
-        <p>Para cambiarla necesitás tu contraseña actual. Si creaste tu cuenta solo con Google y no tenés una contraseña local, seguí ingresando con Google.</p>
+        <h3 id="applicant-password-title" class="personal-profile__subheading">Cambiar contraseña</h3>
+        <p class="personal-profile__text">Para cambiarla necesitás tu contraseña actual. Si creaste tu cuenta solo con Google y no tenés una contraseña local, seguí ingresando con Google.</p>
         <label class="personal-profile__form-label" for="applicant-current-password">Contraseña actual *</label>
         <PasswordInput id="applicant-current-password" v-model="password.current" input-class="personal-profile__form-input" autocomplete="current-password" required :disabled="passwordBusy" />
         <label class="personal-profile__form-label" for="applicant-new-password">Nueva contraseña *</label>
@@ -201,8 +201,8 @@ onMounted(load)
         </footer>
       </form>
       <section class="personal-profile__form personal-profile__form--danger" aria-labelledby="applicant-delete-title">
-        <h3 id="applicant-delete-title">Eliminar cuenta</h3>
-        <p>Se borran tus datos personales, tu foto, tus perfiles, tus CV y tus postulaciones. Las empresas dejan de verlos y no se puede deshacer. Si más adelante querés volver, podés registrarte de nuevo con el mismo correo.</p>
+        <h3 id="applicant-delete-title" class="personal-profile__subheading">Eliminar cuenta</h3>
+        <p class="personal-profile__text">Se borran tus datos personales, tu foto, tus perfiles, tus CV y tus postulaciones. Las empresas dejan de verlos y no se puede deshacer. Si más adelante querés volver, podés registrarte de nuevo con el mismo correo.</p>
         <footer class="personal-profile__form-footer">
           <AppButton variant="danger" @click="openDelete">Eliminar mi cuenta</AppButton>
         </footer>
@@ -218,8 +218,8 @@ onMounted(load)
         <form @submit.prevent="deleteAccount">
           <div class="modal__form-grid delete-account">
             <p class="delete-account__text">Esta acción es definitiva: se borran tus datos, tus perfiles, tus CV y tus postulaciones. Te enviaremos un correo para avisarte.</p>
-            <label class="personal-profile__form-label">Escribí {{ DELETE_WORD }} para confirmar
-              <input v-model="deleteWord" class="personal-profile__form-input" autocomplete="off" :disabled="deleteBusy">
+            <label class="modal__field-label">Escribí {{ DELETE_WORD }} para confirmar
+              <input v-model="deleteWord" class="modal__field-input" autocomplete="off" :disabled="deleteBusy">
             </label>
             <AppAlert v-if="deleteError" tone="error">{{ deleteError }}</AppAlert>
           </div>

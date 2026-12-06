@@ -88,34 +88,36 @@ function logout() {
 </template>
 
 <style scoped>
-.access-form {
-  display: grid;
-  gap: 14px;
-  margin-top: 18px;
-}
+@layer blocks {
+  .access-form {
+    display: grid;
+    gap: 14px;
+    margin-top: 18px;
+  }
 
-.access-form__label {
-  display: grid;
-  gap: 6px;
-  color: var(--t-fg-405063);
-  font-size: 13px;
-  font-weight: 600;
-}
+  .access-form__label {
+    display: grid;
+    gap: 6px;
+    color: var(--t-fg-405063);
+    font-size: 13px;
+    font-weight: 600;
+  }
 
-.access-form__input {
-  height: 42px;
-  padding: 0 12px;
-  border: 1px solid var(--t-line-d5dde6);
-  border-radius: 10px;
-  font-size: 14px;
-}
+  .access-form__input {
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--t-line-d5dde6);
+    border-radius: 10px;
+    font-size: 14px;
+  }
 
-.access-link {
-  border: 0;
-  background: transparent;
-  color: var(--t-fg-5b6b7c);
-  font-size: 13px;
-  text-decoration: underline;
-  cursor: pointer;
+  .access-link {
+    border: 0;
+    background: transparent;
+    color: var(--t-fg-5b6b7c);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+  }
 }
 </style>

@@ -14,11 +14,13 @@ const publicPage = computed(() => !route.meta.requiresAuth)
 </template>
 
 <style>
-.theme-toggle--floating {
-  position: fixed;
-  right: max(16px, env(safe-area-inset-right));
-  bottom: max(16px, env(safe-area-inset-bottom));
-  z-index: 50;
-  box-shadow: var(--shadow-md);
+@layer blocks {
+  .theme-toggle--floating {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 50;
+    box-shadow: var(--shadow-md);
+  }
 }
 </style>

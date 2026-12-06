@@ -22,19 +22,21 @@ const dark = computed(() => theme.value === 'dark')
 </template>
 
 <style scoped>
-.theme-toggle {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-  transition: background .2s ease, color .2s ease, border-color .2s ease;
+@layer blocks {
+  .theme-toggle {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+    transition: background .2s ease, color .2s ease, border-color .2s ease;
+  }
+  .theme-toggle:hover { border-color: var(--color-brand); color: var(--t-fgv-brand); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 }
-.theme-toggle:hover { border-color: var(--color-brand); color: var(--t-fgv-brand); }
-.theme-toggle:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 </style>

@@ -157,7 +157,7 @@ onMounted(load)
       <div v-if="activeTab === 'activas'" class="postulante-offers__list">
         <article v-for="offer in filteredOffers" :key="offer.id" class="offer-card">
           <header class="offer-card__header">
-            <div>
+            <div class="offer-card__heading">
               <h2 class="offer-card__title">{{ offer.titulo }}</h2>
               <p class="offer-card__company">{{ offer.socioNombre }}</p>
             </div>
@@ -191,9 +191,9 @@ onMounted(load)
       </div>
 
       <div v-else class="postulante-offers__list">
-        <article v-for="application in applications" :key="application.id" class="application-card">
+        <article v-for="application in applications" :key="application.id" class="application-card application-card--postulante">
           <header class="application-card__header">
-            <CvPreview :cv-id="application.cvId" :nombre="application.cvNombre" />
+            <CvPreview class="application-card__preview" :cv-id="application.cvId" :nombre="application.cvNombre" />
             <div class="application-card__header-box">
               <h2 class="application-card__title application-card__header-heading">{{ application.ofertaTitulo }}</h2>
               <p class="application-card__company application-card__header-text">{{ application.socioNombre }} · {{ application.rubro }}</p>
@@ -206,7 +206,7 @@ onMounted(load)
           </div>
 
           <footer class="application-card__footer">
-            <p><strong>Estado de la postulación:</strong> <span class="application-card__status" :class="`application-card__status--${application.estado.toLowerCase()}`">{{ applicationStatusLabels[application.estado] }}</span></p>
+            <p class="application-card__footer-text"><strong>Estado de la postulación:</strong> <span class="application-card__status" :class="`application-card__status--${application.estado.toLowerCase()}`">{{ applicationStatusLabels[application.estado] }}</span></p>
           </footer>
         </article>
         <AppAlert v-if="!applications.length" tone="info">Todavía no tienes postulaciones.</AppAlert>
