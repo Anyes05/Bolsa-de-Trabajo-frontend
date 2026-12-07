@@ -68,7 +68,7 @@ async function iniciarSesionComo(page: Page, session: ReturnType<typeof sesion>)
 async function completarLogin(page: Page, rol: 'POSTULANTE' | 'SOCIO', identificador: string, clave: string) {
   await page.goto('/')
   await page.getByRole('button', { name: new RegExp(`^${rol}`) }).click()
-  const etiqueta = rol === 'SOCIO' ? 'BPS o cédula' : 'Gmail / Correo electrónico'
+  const etiqueta = rol === 'SOCIO' ? 'Número de BPS' : 'Gmail / Correo electrónico'
   await page.getByRole('textbox', { name: etiqueta, exact: true }).fill(identificador)
   await page.locator('#login-password').fill(clave)
   await page.getByRole('button', { name: 'Ingresar', exact: true }).click()

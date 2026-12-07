@@ -11,7 +11,7 @@ function cuenta(socioId: number, extra: Partial<CuentaCaja> = {}): CuentaCaja {
   return {
     socioId, bps: `BPS-${socioId}`, razonSocial: `Socio ${socioId}`, nombreRubro: 'Comercio', telefono: '099',
     estadoMorosidad: 'AL_DIA', cuotaId: null, estadoCuota: null, montoCuota: null, montoTimbre: null,
-    timbreRecurrente: false, periodo: null, fechaVencimiento: null, saldo: 0, deudaVencida: 0, rut: null, cedula: null,
+    timbreRecurrente: false, periodo: null, fechaVencimiento: null, saldo: 0, deudaVencida: 0, rut: null,
     ...extra,
   }
 }
@@ -27,7 +27,7 @@ function movimiento(id: number, tipo: MovimientoCaja['tipo'], fecha: string, mon
 function historial(socioId: number, extra: Partial<HistorialCaja> = {}): HistorialCaja {
   return {
     socioId, razonSocial: `Socio ${socioId}`, bps: `BPS-${socioId}`, nombreRubro: 'Comercio', estadoMorosidad: 'AL_DIA',
-    saldo: 0, deudaVencida: 0, movimientos: [], reintegrosProgramados: [], rut: null, cedula: null, ...extra,
+    saldo: 0, deudaVencida: 0, movimientos: [], reintegrosProgramados: [], rut: null, ...extra,
   }
 }
 
@@ -86,7 +86,7 @@ describe('exportación Excel del control de caja', () => {
   it('genera resumen y detalle mensual con estados del mes y saldos con signo', async () => {
     vi.mocked(cajaService.getHistorial)
       .mockResolvedValueOnce(historial(1, {
-        rut: '21.111.111.111-1', cedula: '1.234.567-8', saldo: 300, deudaVencida: 100, estadoMorosidad: 'MOROSO',
+        rut: '21.111.111.111-1', saldo: 300, deudaVencida: 100, estadoMorosidad: 'MOROSO',
         movimientos: [
           movimiento(1, 'CUOTA', '2025-03-01T10:00:00', 1000, 300, 1000),
           movimiento(2, 'REINTEGRO', '2025-03-02', 200, 0, 1200),
@@ -160,10 +160,10 @@ describe('exportación Excel del control de caja', () => {
     expect(mensual.some((fila) => fila[1] === '2025-03' && fila[3] === 500)).toBe(true)
   })
 
-  it('rotula el identificador del socio como RUT, Cédula o ambos según el dato disponible', async () => {
+  it('rotula el dato fiscal del socio como RUT, Cédula o ambos según lo cargado en "RUT o cédula"', async () => {
     vi.mocked(cajaService.getHistorial)
       .mockResolvedValueOnce(historial(1, { rut: '211111110011' }))
-      .mockResolvedValueOnce(historial(2, { cedula: '12345678' }))
+      .mockResolvedValueOnce(historial(2, { rut: '12345678' }))
       .mockResolvedValueOnce(historial(3))
     await cajaExcelService.download([cuenta(1), cuenta(2), cuenta(3)])
     const textos = valores((await libroDescargado()).getWorksheet('Por mes')!).flat().map(String)

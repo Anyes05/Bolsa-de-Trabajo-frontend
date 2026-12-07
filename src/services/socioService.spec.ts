@@ -3,7 +3,6 @@ import {
   estadoMorosidadLabel,
   estadoMorosidadTone,
   socioIdentificadorLabel,
-  socioIdentificadorValue,
   socioService,
 } from './socioService'
 import type { SocioCreatePayload, SocioUpdatePayload } from './types'
@@ -47,7 +46,7 @@ describe('servicio de socios (administración)', () => {
   })
 
   it('crea y actualiza socios enviando el payload como JSON', async () => {
-    const alta = { tipoIdentificador: 'BPS', identificador: '123456789', razonSocial: 'Alfa' } as SocioCreatePayload
+    const alta = { bps: '123456789', razonSocial: 'Alfa' } as SocioCreatePayload
     await socioService.createSocio(alta)
     expect(ultimaLlamada()).toEqual({
       url: '/api/admin/socios',
@@ -124,17 +123,10 @@ describe('utilidades de presentación de socios', () => {
     expect(estadoMorosidadTone(undefined)).toBe('gray')
   })
 
-  it('arma la etiqueta del identificador según BPS o cédula', () => {
-    expect(socioIdentificadorLabel({ tipoIdentificador: 'CEDULA', bps: '1', cedula: '12345678' })).toBe('Cédula 12345678')
-    expect(socioIdentificadorLabel({ bps: null, cedula: '87654321' })).toBe('Cédula 87654321')
-    expect(socioIdentificadorLabel({ tipoIdentificador: 'BPS', bps: '123456789', cedula: '1' })).toBe('BPS 123456789')
-    expect(socioIdentificadorLabel({ bps: null, cedula: null })).toBe('Sin identificador')
+  it('arma la etiqueta del identificador de acceso, que siempre es el BPS', () => {
+    expect(socioIdentificadorLabel({ bps: '123456789' })).toBe('BPS 123456789')
+    expect(socioIdentificadorLabel({ bps: null })).toBe('Sin identificador')
+    expect(socioIdentificadorLabel({ bps: '' })).toBe('Sin identificador')
     expect(socioIdentificadorLabel({})).toBe('Sin identificador')
-  })
-
-  it('devuelve el valor del identificador priorizando el BPS', () => {
-    expect(socioIdentificadorValue({ bps: '123', cedula: '456' })).toBe('123')
-    expect(socioIdentificadorValue({ bps: null, cedula: '456' })).toBe('456')
-    expect(socioIdentificadorValue({})).toBe('')
   })
 })

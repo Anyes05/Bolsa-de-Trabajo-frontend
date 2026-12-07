@@ -507,8 +507,9 @@ function canChargeCompany(company: Pick<CuentaCaja, 'estadoMorosidad' | 'saldo'>
   return company.estadoMorosidad !== 'INACTIVO' || company.saldo > 0
 }
 
-function rutCedula(socio: { rut: string | null; cedula: string | null }) {
-  return socio.rut?.trim() || socio.cedula?.trim() || '-'
+/** Dato fiscal del socio: RUT o, si no tiene, su cédula (campo "RUT o cédula"). */
+function rutCedula(socio: { rut: string | null }) {
+  return socio.rut?.trim() || '-'
 }
 
 function paymentLabel(method: MetodoPago | null) {

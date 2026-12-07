@@ -148,16 +148,7 @@ export function estadoMorosidadTone(estado: EstadoMorosidad | null | undefined) 
   return 'gray'
 }
 
-export function socioIdentificadorLabel(socio: { tipoIdentificador?: string | null; bps?: string | null; cedula?: string | null }) {
-  if (socio.tipoIdentificador === 'CEDULA' || (!socio.bps && socio.cedula)) {
-    return `Cédula ${socio.cedula}`
-  }
-  if (socio.bps) {
-    return `BPS ${socio.bps}`
-  }
-  return 'Sin identificador'
-}
-
-export function socioIdentificadorValue(socio: { bps?: string | null; cedula?: string | null }) {
-  return socio.bps || socio.cedula || ''
+/** El socio ingresa solo con su número de BPS. */
+export function socioIdentificadorLabel(socio: { bps?: string | null }) {
+  return socio.bps ? `BPS ${socio.bps}` : 'Sin identificador'
 }

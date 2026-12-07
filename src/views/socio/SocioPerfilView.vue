@@ -271,7 +271,7 @@ function logout() {
             <small class="socio-profile__card-note">No editable</small>
           </label>
           <label class="socio-profile__card-label">
-            BPS / Cédula
+            Número de BPS
             <input class="socio-profile__card-input" :value="identificador" disabled>
             <small class="socio-profile__card-note">Identificador de acceso (no editable)</small>
           </label>

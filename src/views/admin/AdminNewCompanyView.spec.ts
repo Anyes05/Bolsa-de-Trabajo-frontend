@@ -37,7 +37,7 @@ const RouterLinkStub = defineComponent({
 
 function socio(extra: Partial<SocioRecord> = {}): SocioRecord {
   return {
-    id: 15, bps: '123456789', cedula: null, tipoIdentificador: 'BPS', razonSocial: 'Ferretería Sur', rut: '211111110011',
+    id: 15, bps: '123456789', razonSocial: 'Ferretería Sur', rut: '211111110011',
     telefono: '099123456', emailContacto: 'contacto@sur.uy', emailUsuario: 'cuenta@sur.uy', fotoUrl: null,
     calle: 'Artigas', numero: null, localidad: 'Libertad', rubroId: 2, nombreRubro: 'Industria',
     estadoMorosidad: 'AL_DIA', esDirectivo: false, fechaAlta: '2025-03-15', fechaBaja: null,
@@ -139,40 +139,31 @@ describe('alta de nuevo socio', () => {
       expect(wrapper.text()).toContain('Catálogo no disponible')
     })
 
-    it('al cambiar a cédula limpia el identificador y ajusta las indicaciones', async () => {
+    it('registra solo con número de BPS, sin elegir el tipo de identificador', async () => {
       const wrapper = await montar()
-      await campo(wrapper, 'Número de BPS').find('input').setValue('123456789')
-      await campo(wrapper, 'Registrar con').find('select').setValue('CEDULA')
-
-      const identificador = campo(wrapper, 'Número de cédula')
-      expect((identificador.find('input').element as HTMLInputElement).value).toBe('')
-      expect(identificador.find('input').attributes('placeholder')).toBe('12345678')
-      expect(identificador.text()).toContain('El socio ingresará al sistema con este mismo número.')
+      expect(wrapper.findAll('label').some((l) => l.text().startsWith('Registrar con'))).toBe(false)
+      expect(wrapper.text()).not.toContain('Número de cédula')
+      expect(wrapper.find('form').findAll('select')).toHaveLength(2)
     })
   })
 
   describe('validaciones', () => {
-    it('exige el identificador según el tipo elegido', async () => {
+    it('exige el número de BPS', async () => {
       const wrapper = await montar()
       await enviar(wrapper)
       expect(alerta(wrapper)).toContain('Ingresa el número de BPS.')
 
-      await campo(wrapper, 'Registrar con').find('select').setValue('CEDULA')
-      await campo(wrapper, 'Número de cédula').find('input').setValue('abc')
+      await campo(wrapper, 'Número de BPS').find('input').setValue('abc')
       await enviar(wrapper)
-      expect(alerta(wrapper)).toContain('Ingresa el número de cédula.')
+      expect(alerta(wrapper)).toContain('Ingresa el número de BPS.')
     })
 
-    it('exige al menos 9 dígitos de BPS pero no para cédula', async () => {
+    it('exige al menos 9 dígitos de BPS', async () => {
       const wrapper = await montar()
       await campo(wrapper, 'Número de BPS').find('input').setValue('12345678')
       await enviar(wrapper)
       expect(alerta(wrapper)).toContain('El número de BPS debe tener al menos 9 dígitos.')
-
-      await campo(wrapper, 'Registrar con').find('select').setValue('CEDULA')
-      await campo(wrapper, 'Número de cédula').find('input').setValue('1234567')
-      await enviar(wrapper)
-      expect(alerta(wrapper)).toContain('Ingresa un RUT (12 dígitos) o una cédula (8 dígitos).')
+      expect(socioService.createSocio).not.toHaveBeenCalled()
     })
 
     it('valida RUT, teléfono, aniversario, localidad, rubro y fecha de alta en orden', async () => {
@@ -218,8 +209,7 @@ describe('alta de nuevo socio', () => {
       await wrapper.find('form').trigger('submit')
       expect(boton(wrapper, 'Creando...').attributes('disabled')).toBeDefined()
       expect(socioService.createSocio).toHaveBeenCalledWith({
-        tipoIdentificador: 'BPS',
-        identificador: '123456789',
+        bps: '123456789',
         email: 'cuenta@sur.uy',
         razonSocial: 'Ferretería Sur',
         rut: '211111110011',
@@ -307,18 +297,6 @@ describe('alta de nuevo socio', () => {
       vi.mocked(socioService.createSocio).mockResolvedValueOnce(socio())
       await enviar(wrapper)
       expect(socioService.createSocio).toHaveBeenCalledWith(expect.objectContaining({ fechaAlta: null }))
-    })
-
-    it('registra con cédula de 8 dígitos', async () => {
-      const wrapper = await montar()
-      await completarValido(wrapper)
-      await campo(wrapper, 'Registrar con').find('select').setValue('CEDULA')
-      await campo(wrapper, 'Número de cédula').find('input').setValue('1.234.567-8')
-      vi.mocked(socioService.createSocio).mockResolvedValueOnce(socio())
-      await enviar(wrapper)
-      expect(socioService.createSocio).toHaveBeenCalledWith(expect.objectContaining({
-        tipoIdentificador: 'CEDULA', identificador: '12345678',
-      }))
     })
 
     it('muestra el error del backend y permite reintentar', async () => {

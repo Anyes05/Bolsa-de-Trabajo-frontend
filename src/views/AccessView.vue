@@ -65,7 +65,7 @@ async function submitLogin() {
   if (!role.value) return
   const identifierValue = loginIdentifier()
   if (role.value === 'SOCIO' && !identifierValue) {
-    error.value = 'Ingresá tu número de BPS o cédula para continuar.'
+    error.value = 'Ingresá tu número de BPS para continuar.'
     return
   }
   if (!password.value.trim()) {

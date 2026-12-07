@@ -11,13 +11,10 @@ export type RubroOption = {
   nombreRubro: string
 }
 
-export type TipoIdentificadorSocio = 'BPS' | 'CEDULA'
-
 export type SocioRecord = {
   id: number
+  /** Número de BPS: es el único usuario de ingreso del socio. */
   bps: string | null
-  cedula: string | null
-  tipoIdentificador: TipoIdentificadorSocio | null
   razonSocial: string
   rut: string | null
   telefono: string | null
@@ -45,8 +42,8 @@ export type SocioRecord = {
 }
 
 export type SocioCreatePayload = {
-  tipoIdentificador: TipoIdentificadorSocio
-  identificador: string
+  /** El socio se registra siempre con su número de BPS (no existe la opción de cédula). */
+  bps: string
   email: string
   razonSocial: string
   rut: string
@@ -100,7 +97,6 @@ export type CuentaCaja = {
   saldo: number
   deudaVencida: number
   rut: string | null
-  cedula: string | null
 }
 
 export type CajaResumen = {
@@ -158,7 +154,6 @@ export type HistorialCaja = {
   movimientos: MovimientoCaja[]
   reintegrosProgramados: ReintegroProgramado[]
   rut: string | null
-  cedula: string | null
 }
 
 export type RegistrarCobroPayload = {

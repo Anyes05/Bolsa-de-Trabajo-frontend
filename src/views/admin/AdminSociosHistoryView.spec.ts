@@ -32,7 +32,7 @@ const AdminShellStub = defineComponent({
 
 function socio(id: number, extra: Partial<SocioRecord> = {}): SocioRecord {
   return {
-    id, bps: `10000000${id}`, cedula: null, tipoIdentificador: 'BPS', razonSocial: `Socio ${id}`, rut: `21111111${id}`,
+    id, bps: `10000000${id}`, razonSocial: `Socio ${id}`, rut: `21111111${id}`,
     telefono: null, emailContacto: null, emailUsuario: null, fotoUrl: null, calle: null, numero: null, localidad: null,
     rubroId: 1, nombreRubro: 'Comercio', estadoMorosidad: 'AL_DIA', esDirectivo: false, fechaAlta: '2020-01-15',
     fechaBaja: null, fechaAniversario: null, activo: true, ...extra,
@@ -62,7 +62,7 @@ function montarSinEsperar() {
 function servidor(lista: SocioRecord[]) {
   vi.mocked(socioService.pageSocios).mockImplementation(async ({ q = '' } = {}) => {
     const term = q.trim().toLowerCase()
-    return pageOf(lista.filter((s) => !term || [s.razonSocial, s.rut, s.cedula].some((v) => (v ?? '').toLowerCase().includes(term))))
+    return pageOf(lista.filter((s) => !term || [s.razonSocial, s.rut].some((v) => (v ?? '').toLowerCase().includes(term))))
   })
   vi.mocked(socioService.getSocioById).mockImplementation(async (id) => {
     const found = lista.find((s) => s.id === id)
@@ -122,8 +122,8 @@ describe('historial de suscripción de socios', () => {
 
       pedido.resolve(pageOf([
         socio(1, { razonSocial: 'Alfa' }),
-        socio(2, { razonSocial: 'Beta', rut: null, cedula: '12345678', activo: false }),
-        socio(3, { razonSocial: 'Gamma', rut: null, cedula: null }),
+        socio(2, { razonSocial: 'Beta', rut: '12345678', activo: false }),
+        socio(3, { razonSocial: 'Gamma', rut: null }),
       ]))
       await flushPromises()
       expect(socioService.pageSocios).toHaveBeenCalledWith({ q: '', page: 0 })
@@ -144,7 +144,7 @@ describe('historial de suscripción de socios', () => {
     it('envía la búsqueda al servidor', async () => {
       const wrapper = await montar([
         socio(1, { razonSocial: 'Alfa' }),
-        socio(2, { razonSocial: 'Beta', rut: null, cedula: '12345678' }),
+        socio(2, { razonSocial: 'Beta', rut: '12345678' }),
       ])
       const buscador = wrapper.find('input[aria-label="Buscar socio para ver historial"]')
 

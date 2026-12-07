@@ -17,7 +17,6 @@ export const sociosExcelService = {
     sheet.columns = [
       { header: 'Razón social', key: 'razonSocial', width: 36 },
       { header: 'BPS', key: 'bps', width: 22 },
-      { header: 'Cédula', key: 'cedula', width: 18 },
       { header: 'RUT', key: 'rut', width: 24 },
       { header: 'Rubro', key: 'nombreRubro', width: 36 },
       { header: 'Teléfono', key: 'telefono', width: 22 },
@@ -36,7 +35,7 @@ export const sociosExcelService = {
     for (const socio of socios) {
       sheet.addRow({
         razonSocial: socio.razonSocial,
-        bps: socio.bps, cedula: socio.cedula, rut: socio.rut,
+        bps: socio.bps, rut: socio.rut,
         nombreRubro: socio.nombreRubro,
         telefono: socio.telefono, emailContacto: socio.emailContacto, emailUsuario: socio.emailUsuario,
         calle: socio.calle, numero: socio.numero, localidad: socio.localidad,

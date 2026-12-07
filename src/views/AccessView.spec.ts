@@ -119,11 +119,11 @@ describe('vista de acceso', () => {
     expect(wrapper.find('.access-card').exists()).toBe(true)
   })
 
-  it('exige BPS o cédula numérica al socio', async () => {
+  it('exige al socio su número de BPS', async () => {
     await montar()
     await elegirRol(1)
     await enviar('abc', 'Clave#123')
-    expect(wrapper.text()).toContain('Ingresá tu número de BPS o cédula para continuar.')
+    expect(wrapper.text()).toContain('Ingresá tu número de BPS para continuar.')
     expect(authService.login).not.toHaveBeenCalled()
   })
 

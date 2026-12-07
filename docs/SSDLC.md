@@ -18,6 +18,7 @@ Activos, amenazas y controles compartidos con el backend están en
 
 - Vue escapa HTML; no hay `v-html`.
 - Términos y condiciones: ruta pública `/terminos`; el alta exige checkbox.
+- Socios solo con número de BPS (07/12/2026): el alta ya no ofrece registrar con cédula y el ingreso pide el BPS. Las validaciones de los formularios (9 dígitos o más en el alta, al menos un número en el ingreso) son solo para ayudar al usuario. El control real está en el backend, que rechaza cualquier otro identificador (ver su `docs/SSDLC.md`).
 - Nginx: CSP, `X-Content-Type-Options`, `X-Frame-Options`, Permissions-Policy, HSTS en prod.
 
 ## Cómo correr las herramientas

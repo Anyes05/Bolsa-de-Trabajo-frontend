@@ -46,7 +46,7 @@ const RouterLinkStub = defineComponent({
 
 function socio(id: number, extra: Partial<SocioRecord> = {}): SocioRecord {
   return {
-    id, bps: `10000000${id}`, cedula: null, tipoIdentificador: 'BPS', razonSocial: `Socio ${id}`, rut: '211111110011',
+    id, bps: `10000000${id}`, razonSocial: `Socio ${id}`, rut: '211111110011',
     telefono: '099123456', emailContacto: null, emailUsuario: null, fotoUrl: null,
     calle: 'Artigas', numero: '123', localidad: 'San José de Mayo', rubroId: 1, nombreRubro: 'Comercio',
     estadoMorosidad: 'AL_DIA', esDirectivo: false, fechaAlta: '2020-01-15', fechaBaja: null,
@@ -70,7 +70,7 @@ function servidor(lista: SocioRecord[]) {
   vi.mocked(socioService.pageSocios).mockImplementation(async ({ q = '', incompletos = false } = {}) => {
     const term = q.trim().toLowerCase()
     return pageOf(lista.filter((s) => (!incompletos || (s.camposFicticios?.length ?? 0) > 0 || s.accesoHabilitado === false)
-      && (!term || [s.razonSocial, s.cedula, s.bps, s.rut, s.nombreRubro, s.emailUsuario, s.emailContacto]
+      && (!term || [s.razonSocial, s.bps, s.rut, s.nombreRubro, s.emailUsuario, s.emailContacto]
         .some((v) => (v ?? '').toLowerCase().includes(term)))))
   })
   // La exportación pide el padrón completo al servidor.
@@ -172,7 +172,7 @@ describe('gestión de socios del administrador', () => {
           fechaBaja: '2024-05-10', camposFicticios: ['bps'], importadoMasivo: true, accesoHabilitado: false,
         }),
         socio(2, {
-          razonSocial: 'beta', bps: null, cedula: '12345678', tipoIdentificador: 'CEDULA', rut: null, nombreRubro: null,
+          razonSocial: 'beta', rut: null, nombreRubro: null,
           estadoMorosidad: 'MOROSO', fechaAlta: null, activo: false,
         }),
         socio(3, { razonSocial: 'Gamma', estadoMorosidad: 'INACTIVO', fechaAlta: 'sin-fecha', accesoHabilitado: false }),
@@ -196,7 +196,8 @@ describe('gestión de socios del administrador', () => {
       expect(primera.find('.company-toggle').attributes('aria-label')).toBe('Dar de baja al socio')
 
       const segunda = fila(wrapper, 'beta')
-      expect(segunda.text()).toContain('Cédula 12345678')
+      expect(segunda.text()).toContain('BPS 100000002')
+      expect(segunda.text()).not.toContain('Cédula')
       expect(segunda.text()).not.toContain('Datos incompletos')
       expect(segunda.text()).not.toContain('Cuenta:')
       expect(segunda.findAll('td')[1].text()).toBe('—')
@@ -339,7 +340,7 @@ describe('gestión de socios del administrador', () => {
       await abrirEdicion(wrapper, 'Alfa')
 
       expect(modal(wrapper).exists()).toBe(true)
-      expect(modal(wrapper).text()).toContain('El identificador de acceso (BPS o cédula) y el email de cuenta no se cambian aquí.')
+      expect(modal(wrapper).text()).toContain('El BPS de acceso y el email de cuenta no se cambian aquí.')
       expect(modal(wrapper).find('.socio-ficticios-list').exists()).toBe(false)
       expect((campo(wrapper, 'Razón social').find('input').element as HTMLInputElement).value).toBe('Alfa')
       expect((campo(wrapper, 'Identificador de acceso').find('input').element as HTMLInputElement).value).toBe('BPS 100000001')

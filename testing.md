@@ -262,3 +262,27 @@ Recién incorporados, la cobertura de líneas bajó a 90,8%.
 - En Windows, Vitest 5 falla en todos los archivos ("Cannot read properties of undefined (reading
   'config')") si la terminal abre la carpeta con la unidad en minúscula (`c:\...`, como puede hacer
   VS Code). Desde `C:\...` funciona. En CI (Linux) no pasa.
+
+## Socios solo con BPS — 07/12/2026
+
+Se quitó la opción "Registrar con" del alta de socio. El socio se registra e ingresa solo con su
+número de BPS, y los campos del formulario quedaron alineados de a pares.
+
+- Alta de socio (`AdminNewCompanyView`): un solo campo "Número de BPS", con 9 dígitos o más. Esa
+  validación es solo para ayudar al usuario: el backend vuelve a validar y rechaza todo lo demás.
+- Ingreso (`roles.ts`, `AccessView`): el socio ve "Número de BPS" y, si no escribe números,
+  "Ingresá tu número de BPS para continuar.".
+- La cédula de ingreso y el tipo de identificador se quitaron de los tipos (`types.ts`), de Gestión
+  de socios, del historial, del perfil del socio y de los Excel. El padrón exportado ya no tiene la
+  columna "Cédula". La cédula de una persona física se muestra como dato fiscal (RUT/Cédula).
+
+Resultados:
+
+- `npm run test:ci`: **810 pruebas Vitest** (100 archivos), **27 pruebas Node** y build aprobados.
+  Cobertura del 100% en líneas (4279/4279), sentencias (4905/4905), ramas (4155/4155) y
+  funciones (1404/1404).
+- ESLint y `vue-tsc` sin errores.
+- Playwright: `access.ui.spec.ts` y `caja-negra.ui.spec.ts`, **29 aprobadas**. Se corrieron solo en
+  escritorio, con el Edge instalado y el servidor de desarrollo de Vite, porque en esta máquina no
+  están los navegadores de Playwright. La corrida completa (build, escritorio y celular) es la del
+  workflow `test.yml`.

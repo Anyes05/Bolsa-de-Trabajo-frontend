@@ -31,7 +31,7 @@ function cuenta(socioId: number, extra: Partial<CuentaCaja> = {}): CuentaCaja {
   return {
     socioId, bps: `B-${socioId}`, razonSocial: `Socio ${socioId}`, nombreRubro: 'Comercio', telefono: '099',
     estadoMorosidad: 'AL_DIA', cuotaId: null, estadoCuota: null, montoCuota: null, montoTimbre: null,
-    timbreRecurrente: false, periodo: null, fechaVencimiento: null, saldo: 0, deudaVencida: 0, rut: null, cedula: null,
+    timbreRecurrente: false, periodo: null, fechaVencimiento: null, saldo: 0, deudaVencida: 0, rut: null,
     ...extra,
   }
 }
@@ -47,13 +47,14 @@ function movimiento(id: number, tipo: MovimientoCaja['tipo'], fecha: string, ext
 function historial(socioId: number, extra: Partial<HistorialCaja> = {}): HistorialCaja {
   return {
     socioId, razonSocial: `Socio ${socioId}`, bps: `B-${socioId}`, nombreRubro: 'Comercio', estadoMorosidad: 'AL_DIA',
-    saldo: 0, deudaVencida: 0, movimientos: [], reintegrosProgramados: [], rut: null, cedula: null, ...extra,
+    saldo: 0, deudaVencida: 0, movimientos: [], reintegrosProgramados: [], rut: null, ...extra,
   }
 }
 
 const cuentas = [
-  cuenta(1, { razonSocial: 'Alfa SA', rut: '211111', cedula: '2.111.111-1', nombreRubro: 'Ferretería' }),
-  cuenta(2, { razonSocial: 'Beta SRL', bps: null, nombreRubro: null, estadoMorosidad: 'MOROSO', saldo: 1500, deudaVencida: 1500, cedula: '4.444.444-4' }),
+  cuenta(1, { razonSocial: 'Alfa SA', rut: '211111', nombreRubro: 'Ferretería' }),
+  // Sin RUT: en el campo "RUT o cédula" se cargó la cédula.
+  cuenta(2, { razonSocial: 'Beta SRL', bps: null, nombreRubro: null, estadoMorosidad: 'MOROSO', saldo: 1500, deudaVencida: 1500, rut: '4.444.444-4' }),
   cuenta(3, { razonSocial: 'Gamma', estadoMorosidad: 'INACTIVO', saldo: 0 }),
   cuenta(4, { razonSocial: 'Delta', estadoMorosidad: 'INACTIVO', saldo: 300 }),
   cuenta(5, { razonSocial: 'Epsilon', saldo: -200 }),
@@ -67,7 +68,7 @@ function resumen(lista: CuentaCaja[] = cuentas): CajaResumen {
 const norm = (value: string | null | undefined) => (value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 function servidorBusca(c: CuentaCaja, q = '') {
   const term = norm(q.trim())
-  return !term || [c.razonSocial, c.rut, c.cedula, c.bps, c.nombreRubro, c.telefono].some((v) => norm(v).includes(term))
+  return !term || [c.razonSocial, c.rut, c.bps, c.nombreRubro, c.telefono].some((v) => norm(v).includes(term))
 }
 function servidorCuentas(params: CajaCuentasParams = {}): Page<CuentaCaja> {
   const filtro = params.filtro ?? 'TODOS'

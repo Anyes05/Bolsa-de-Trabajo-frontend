@@ -11,7 +11,8 @@ describe('opciones de rol para el acceso', () => {
 
   it('devuelve la opción del rol pedido', () => {
     expect(getRoleOption('ADMIN').title).toBe('Administrador')
-    expect(getRoleOption('SOCIO').label).toBe('BPS o cédula')
+    expect(getRoleOption('SOCIO').label).toBe('Número de BPS')
+    expect(getRoleOption('SOCIO').description).not.toContain('cédula')
   })
 
   it('usa la opción de postulante cuando el rol no existe', () => {

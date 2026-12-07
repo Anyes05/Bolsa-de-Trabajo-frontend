@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ArrowLeft, Mail } from 'lucide-vue-next'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AdminShell from '../../components/admin/AdminShell.vue'
 import AppAlert from '../../components/AppAlert.vue'
 import PasswordInput from '../../components/PasswordInput.vue'
 import { LOCALIDADES_SAN_JOSE } from '../../data/localidades'
 import { socioService } from '../../services/socioService'
-import type { RubroOption, SocioRecord, TipoIdentificadorSocio } from '../../services/types'
+import type { RubroOption, SocioRecord } from '../../services/types'
 import { userFacingError } from '../../utils/userMessage'
 
 const router = useRouter()
@@ -20,8 +20,7 @@ const mailSent = ref('')
 const mailError = ref('')
 const today = new Date().toISOString().slice(0, 10)
 const form = reactive({
-  tipoIdentificador: 'BPS' as TipoIdentificadorSocio,
-  identificador: '',
+  bps: '',
   email: '',
   razonSocial: '',
   rut: '',
@@ -35,10 +34,6 @@ const form = reactive({
   localidad: '',
   rubroId: '',
 })
-
-const identificadorLabel = computed(() => (
-  form.tipoIdentificador === 'CEDULA' ? 'Número de cédula' : 'Número de BPS'
-))
 
 onMounted(async () => {
   try {
@@ -62,19 +57,13 @@ function toIsoDate(value: string) {
   return trimmed
 }
 
-function onTipoChange() {
-  form.identificador = ''
-}
-
 async function submit() {
-  const identificador = form.identificador.replace(/\D/g, '')
-  if (!identificador) {
-    error.value = form.tipoIdentificador === 'CEDULA'
-      ? 'Ingresa el número de cédula.'
-      : 'Ingresa el número de BPS.'
+  const bps = form.bps.replace(/\D/g, '')
+  if (!bps) {
+    error.value = 'Ingresa el número de BPS.'
     return
   }
-  if (form.tipoIdentificador === 'BPS' && identificador.length < 9) {
+  if (bps.length < 9) {
     error.value = 'El número de BPS debe tener al menos 9 dígitos.'
     return
   }
@@ -109,8 +98,7 @@ async function submit() {
   mailError.value = ''
   try {
     createdSocio.value = await socioService.createSocio({
-      tipoIdentificador: form.tipoIdentificador,
-      identificador,
+      bps,
       email: form.email.trim(),
       razonSocial: form.razonSocial.trim(),
       rut: form.rut.replace(/\D/g, ''),
@@ -190,28 +178,13 @@ async function sendCredentialsMail() {
     <section v-else class="new-company-card">
       <header class="new-company-card__header">
         <h2 class="new-company-card__header-heading">Ficha del Socio</h2>
-        <p class="new-company-card__header-text">Registra al socio con BPS o cédula (una sola opción, es su usuario de ingreso). El RUT o la cédula fiscal se carga aparte. Elige también la fecha de alta en el CCISJ. La clave provisional se genera automáticamente.</p>
+        <p class="new-company-card__header-text">Registra al socio con su número de BPS (es su usuario de ingreso). El RUT o la cédula fiscal se carga aparte. Elige también la fecha de alta en el CCISJ. La clave provisional se genera automáticamente.</p>
       </header>
       <form class="new-company-form" @submit.prevent="submit">
-        <label class="new-company-form__label">Registrar con *
-          <select v-model="form.tipoIdentificador" class="new-company-select new-company-form__new-company-select new-company-form__select" required @change="onTipoChange">
-            <option value="BPS">Número de BPS</option>
-            <option value="CEDULA">Número de cédula</option>
-          </select>
-        </label>
-        <label class="new-company-form__label">{{ identificadorLabel }} *
-          <input
-            v-model="form.identificador"
-            class="new-company-form__input"
-            inputmode="numeric"
-            required
-            :placeholder="form.tipoIdentificador === 'CEDULA' ? '12345678' : '123456789'"
-          >
-          <small v-if="form.tipoIdentificador === 'BPS'" class="new-company-form__note">El socio ingresará al sistema con este número (mínimo 9 dígitos). No puede tener BPS y cédula a la vez.</small>
-          <small v-else class="new-company-form__note">El socio ingresará al sistema con este mismo número. No puede tener BPS y cédula a la vez.</small>
-        </label>
-        <label class="new-company-form__label">Fecha de alta en el CCISJ *
-          <input v-model="form.fechaAlta" class="new-company-form__input" type="date" required>
+        <!-- Los campos van de a pares (acceso, firma, contacto, fechas, dirección) para que cada fila quede alineada. -->
+        <label class="new-company-form__label">Número de BPS *
+          <input v-model="form.bps" class="new-company-form__input" inputmode="numeric" required placeholder="123456789">
+          <small class="new-company-form__note">El socio ingresará al sistema con este número (mínimo 9 dígitos).</small>
         </label>
         <label class="new-company-form__label">Email de cuenta *
           <input v-model="form.email" class="new-company-form__input" type="email" required placeholder="cuenta@empresa.com">
@@ -222,7 +195,13 @@ async function sendCredentialsMail() {
         </label>
         <label class="new-company-form__label">RUT o cédula *
           <input v-model="form.rut" class="new-company-form__input" inputmode="numeric" required placeholder="RUT (12 dígitos) o cédula (8 dígitos)">
-          <small class="new-company-form__note">Si no tiene RUT, ingresa la cédula. Distinto del BPS/cédula de ingreso al sistema.</small>
+          <small class="new-company-form__note">Si no tiene RUT, ingresa la cédula. Distinto del BPS de ingreso al sistema.</small>
+        </label>
+        <label class="new-company-form__label">Rubro *
+          <select v-model="form.rubroId" class="new-company-select new-company-form__new-company-select new-company-form__select" required>
+            <option value="" disabled>Seleccionar rubro</option>
+            <option v-for="rubro in rubros" :key="rubro.id" :value="String(rubro.id)">{{ rubro.nombreRubro }}</option>
+          </select>
         </label>
         <label class="new-company-form__label">Teléfono *
           <input v-model="form.telefono" class="new-company-form__input" required>
@@ -231,14 +210,11 @@ async function sendCredentialsMail() {
           <input v-model="form.emailContacto" class="new-company-form__input" type="email" placeholder="contacto@empresa.com">
           <small class="new-company-form__note">Con este correo se contacta a la firma. Puede coincidir con el de cuenta.</small>
         </label>
+        <label class="new-company-form__label">Fecha de alta en el CCISJ *
+          <input v-model="form.fechaAlta" class="new-company-form__input" type="date" required>
+        </label>
         <label class="new-company-form__label">Fecha de aniversario *
           <input v-model="form.fechaAniversario" class="new-company-form__input" type="date" required>
-        </label>
-        <label class="new-company-form__label">Rubro *
-          <select v-model="form.rubroId" class="new-company-select new-company-form__new-company-select new-company-form__select" required>
-            <option value="" disabled>Seleccionar rubro</option>
-            <option v-for="rubro in rubros" :key="rubro.id" :value="String(rubro.id)">{{ rubro.nombreRubro }}</option>
-          </select>
         </label>
         <label class="new-company-form__label">Calle *
           <input v-model="form.calle" class="new-company-form__input" required>
@@ -272,6 +248,11 @@ async function sendCredentialsMail() {
 @layer blocks {
   .new-company-submit {
     gap: 7px;
+  }
+
+  /* Sin esto el campo se estira al alto de la fila y, si el de al lado tiene nota, su input baja y queda desalineado. */
+  .new-company-form__label {
+    align-content: start;
   }
 }
 </style>

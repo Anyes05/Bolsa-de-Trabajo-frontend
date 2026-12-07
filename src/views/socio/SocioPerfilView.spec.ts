@@ -35,7 +35,7 @@ const CLAVE_VALIDA = 'NuevaClave1!'
 
 function perfil(cambios: Partial<SocioRecord> = {}): SocioRecord {
   return {
-    id: 1, bps: '123456789', cedula: null, tipoIdentificador: 'BPS', razonSocial: 'Ferretería Central', rut: '210000000019',
+    id: 1, bps: '123456789', razonSocial: 'Ferretería Central', rut: '210000000019',
     telefono: '4342 1111', emailContacto: 'contacto@ferreteria.test', emailUsuario: 'cuenta@ferreteria.test', fotoUrl: null,
     calle: 'Artigas', numero: '123', localidad: 'Libertad', rubroId: 1, nombreRubro: 'Comercio', estadoMorosidad: 'AL_DIA',
     esDirectivo: false, fechaAlta: '2020-01-01', fechaBaja: null, fechaAniversario: '2020-05-10T00:00:00', activo: true,
@@ -115,7 +115,7 @@ describe('perfil del socio', () => {
     expect(wrapper.find('.socio-profile__badge').text()).toBe('Socio')
     expect(wrapper.find('.socio-profile__avatar').text()).toBe('FC')
     expect((campo(wrapper, 'Razón social').element as HTMLInputElement).value).toBe('Ferretería Central')
-    expect((campo(wrapper, 'BPS / Cédula').element as HTMLInputElement).value).toBe('BPS 123456789')
+    expect((campo(wrapper, 'Número de BPS').element as HTMLInputElement).value).toBe('BPS 123456789')
     expect((campo(wrapper, 'RUT / Cédula').element as HTMLInputElement).value).toBe('210000000019')
     expect((campo(wrapper, 'Rubro').element as HTMLSelectElement).value).toBe('1')
     expect((campo(wrapper, 'Fecha de aniversario').element as HTMLInputElement).value).toBe('2020-05-10')

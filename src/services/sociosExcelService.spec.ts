@@ -6,7 +6,7 @@ import type { SocioRecord } from './types'
 
 function socio(id: number, extra: Partial<SocioRecord> = {}): SocioRecord {
   return {
-    id, bps: `10000000${id}`, cedula: null, tipoIdentificador: 'BPS', razonSocial: `Socio ${id}`, rut: '211111110011',
+    id, bps: `10000000${id}`, razonSocial: `Socio ${id}`, rut: '211111110011',
     telefono: '099123456', emailContacto: `contacto${id}@mail.com`, emailUsuario: `cuenta${id}@mail.com`, fotoUrl: null,
     calle: 'Artigas', numero: '123', localidad: 'San José de Mayo', rubroId: 1, nombreRubro: 'Comercio',
     estadoMorosidad: 'AL_DIA', esDirectivo: false, fechaAlta: '2020-01-15', fechaBaja: null,
@@ -63,7 +63,7 @@ describe('exportación Excel de socios', () => {
     await sociosExcelService.download([
       socio(1, { esDirectivo: true }),
       socio(2, {
-        bps: null, cedula: '12345678', estadoMorosidad: 'MOROSO', activo: false,
+        bps: null, rut: '12345678', estadoMorosidad: 'MOROSO', activo: false,
         fechaBaja: '2024-12-31', fechaAlta: 'fecha-invalida', fechaAniversario: null,
       }),
       socio(3, { estadoMorosidad: 'INACTIVO' }),
@@ -81,7 +81,7 @@ describe('exportación Excel de socios', () => {
     const hoja = await hojaDescargada()
     expect(hoja.rowCount).toBe(4)
     expect((hoja.getRow(1).values as unknown[]).slice(1)).toEqual([
-      'Razón social', 'BPS', 'Cédula', 'RUT', 'Rubro', 'Teléfono', 'Email de contacto', 'Email de cuenta', 'Calle',
+      'Razón social', 'BPS', 'RUT', 'Rubro', 'Teléfono', 'Email de contacto', 'Email de cuenta', 'Calle',
       'Número', 'Localidad', 'Estado de morosidad', 'Directivo', 'Fecha de alta', 'Fecha de baja',
       'Fecha de aniversario', 'Activo',
     ])
@@ -92,27 +92,30 @@ describe('exportación Excel de socios', () => {
 
     const fila1 = hoja.getRow(2)
     expect(fila1.getCell(1).value).toBe('Socio 1')
-    expect(fila1.getCell(12).value).toBe('Al día')
-    expect(fila1.getCell(13).value).toBe('Sí')
-    expect(fila1.getCell(14).value).toEqual(new Date('2020-01-15T00:00:00Z'))
-    expect(fila1.getCell(14).numFmt).toBe('dd/mm/yyyy')
-    expect(fila1.getCell(16).value).toEqual(new Date('2020-03-01T00:00:00Z'))
-    expect(fila1.getCell(17).value).toBe('Sí')
+    expect(fila1.getCell(2).value).toBe('100000001')
+    expect(fila1.getCell(3).value).toBe('211111110011')
+    expect(fila1.getCell(11).value).toBe('Al día')
+    expect(fila1.getCell(12).value).toBe('Sí')
+    expect(fila1.getCell(13).value).toEqual(new Date('2020-01-15T00:00:00Z'))
+    expect(fila1.getCell(13).numFmt).toBe('dd/mm/yyyy')
+    expect(fila1.getCell(15).value).toEqual(new Date('2020-03-01T00:00:00Z'))
+    expect(fila1.getCell(16).value).toBe('Sí')
     expect(fila1.getCell(1).fill).toMatchObject({ fgColor: { argb: 'FFF2F7F5' } })
 
     const fila2 = hoja.getRow(3)
     expect(fila2.getCell(2).value).toBeNull()
+    // Sin RUT, el campo "RUT o cédula" lleva la cédula fiscal; el BPS sigue siendo el único usuario de ingreso.
     expect(fila2.getCell(3).value).toBe('12345678')
-    expect(fila2.getCell(12).value).toBe('Moroso')
-    expect(fila2.getCell(13).value).toBe('No')
-    expect(fila2.getCell(14).value).toBe('fecha-invalida')
-    expect(fila2.getCell(15).value).toEqual(new Date('2024-12-31T00:00:00Z'))
-    expect(fila2.getCell(16).value).toBeNull()
-    expect(fila2.getCell(17).value).toBe('No')
+    expect(fila2.getCell(11).value).toBe('Moroso')
+    expect(fila2.getCell(12).value).toBe('No')
+    expect(fila2.getCell(13).value).toBe('fecha-invalida')
+    expect(fila2.getCell(14).value).toEqual(new Date('2024-12-31T00:00:00Z'))
+    expect(fila2.getCell(15).value).toBeNull()
+    expect(fila2.getCell(16).value).toBe('No')
     // Las filas impares no llevan relleno de color (ExcelJS las relee como patrón "none").
     expect(fila2.getCell(1).fill).not.toMatchObject({ fgColor: expect.anything() })
 
-    expect(hoja.getRow(4).getCell(12).value).toBe('Inactivo')
+    expect(hoja.getRow(4).getCell(11).value).toBe('Inactivo')
     expect(hoja.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 })
   })
 

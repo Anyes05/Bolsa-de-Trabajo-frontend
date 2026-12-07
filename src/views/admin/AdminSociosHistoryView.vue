@@ -128,7 +128,7 @@ onMounted(load)
         <label class="subscription-search"><Search :size="18" aria-hidden="true" /><input v-model="query" class="subscription-search__input" placeholder="Razón social, RUT / Cédula..." aria-label="Buscar socio para ver historial"></label>
         <div class="subscription-companies">
           <button v-for="socio in filtered" :key="socio.id" type="button" class="subscription-company" :class="{ 'subscription-company--selected': selected?.id === socio.id }" :aria-pressed="selected?.id === socio.id" :disabled="saving" @click="select(socio)">
-            <span><strong class="subscription-company__name">{{ socio.razonSocial }}</strong><small class="subscription-company__note">{{ socio.rut || socio.cedula || 'Sin RUT / Cédula' }}</small></span>
+            <span><strong class="subscription-company__name">{{ socio.razonSocial }}</strong><small class="subscription-company__note">{{ socio.rut || 'Sin RUT / Cédula' }}</small></span>
             <span class="subscription-badge" :class="{ 'subscription-badge--inactive': !socio.activo }">{{ socio.activo ? 'Activo' : 'Inactivo' }}</span>
           </button>
           <p v-if="!filtered.length && !listado.loading.value" class="subscription-empty">No hay socios que coincidan con la búsqueda.</p>

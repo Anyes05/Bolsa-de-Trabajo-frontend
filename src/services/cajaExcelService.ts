@@ -80,12 +80,14 @@ export const cajaExcelService = {
       const movimientos = filterCajaExportMovements(historial.movimientos, range)
       const socio = {
         socio: historial.razonSocial,
-        identificador: historial.rut?.trim() || historial.cedula?.trim() || '',
+        identificador: historial.rut?.trim() || '',
         rubro: historial.nombreRubro ?? '',
         telefono: cuenta.telefono ?? '',
         estado: estadoMorosidadLabel[historial.estadoMorosidad],
       }
-      const identificadorTipo = historial.rut?.trim() ? 'RUT' : historial.cedula?.trim() ? 'Cédula' : 'RUT/Cédula'
+      // El campo "RUT o cédula" guarda el RUT (12 dígitos) o, si el socio no tiene RUT, su cédula (8 dígitos).
+      const digitosFiscales = socio.identificador.replace(/\D/g, '').length
+      const identificadorTipo = !socio.identificador ? 'RUT/Cédula' : digitosFiscales === 8 ? 'Cédula' : 'RUT'
       const identificadorSocio = `${identificadorTipo}: ${socio.identificador || '-'}`
       const meses = new Map<string, TotalesMes>()
       for (const movimiento of movimientos) {

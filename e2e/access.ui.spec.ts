@@ -12,7 +12,7 @@ test('RF-01: selection of the three roles and registration entry point', async (
 
 for (const [role, label, inputmode] of [
   ['ADMINISTRADOR', 'Email institucional', 'email'],
-  ['SOCIO', 'BPS o cédula', 'numeric'],
+  ['SOCIO', 'Número de BPS', 'numeric'],
   ['POSTULANTE', 'Gmail / Correo electrónico', 'email'],
 ] as const) {
   test(`RF-01: ${role} credentials and reset on return`, async ({ page }) => {
@@ -47,9 +47,9 @@ test('RF-01: invalid socio identifier is rejected before requesting login', asyn
   })
   await page.goto('/')
   await page.getByRole('button', { name: /^SOCIO/ }).click()
-  await page.getByRole('textbox', { name: 'BPS o cédula', exact: true }).fill('sin-numeros')
+  await page.getByRole('textbox', { name: 'Número de BPS', exact: true }).fill('sin-numeros')
   await page.locator('#login-password').fill('Synthetic-password-123')
   await page.getByRole('button', { name: 'Ingresar', exact: true }).click()
-  await expect(page.getByText('Ingresá tu número de BPS o cédula para continuar.')).toBeVisible()
+  await expect(page.getByText('Ingresá tu número de BPS para continuar.')).toBeVisible()
   expect(requests).toBe(0)
 })

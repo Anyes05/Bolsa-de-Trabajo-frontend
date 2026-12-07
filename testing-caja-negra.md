@@ -41,6 +41,12 @@ en celular.
 | `e2e/applicant-password.ui.spec.ts` | 1 | Ya existía |
 | `e2e/caja-negra.ui.spec.ts` | 21 | Nuevo |
 
+**07/12/2026:** como el socio ahora ingresa solo con su BPS, cambiaron la etiqueta del campo ("Número de
+BPS") y el mensaje de validación, y se ajustaron los dos archivos que los usan. `access.ui.spec.ts` y
+`caja-negra.ui.spec.ts` se corrieron solo en escritorio, con el Edge instalado y el servidor de
+desarrollo de Vite, porque en esta máquina no están los navegadores de Playwright: **29 aprobadas**.
+La corrida completa, con build y también en celular, es la del workflow `test.yml`.
+
 ## Casos de prueba
 
 ### Ingreso y sesión (RF-01)
@@ -54,7 +60,7 @@ en celular.
 | CN-UI-05 | TE | Socio con clave provisional ingresa → intenta abrir la bolsa | Va a `/socio/cambiar-clave` y no puede salir de ahí hasta cambiarla | ✅ |
 | RF-01 (existente) | PE | Elegir cada uno de los 3 roles | Se muestran los 3 roles con el formulario correcto (tipo de dato del campo) y se limpia al volver | ✅ |
 | RF-01 (existente) | TD | Sin sesión, abrir `/admin`, `/socio/bolsa-empleo` o `/postulante/ofertas-empleo` | Vuelve al inicio | ✅ |
-| RF-01 (existente) | PE inválida | Socio con un identificador sin números | Mensaje de validación, sin llamar a la API | ✅ |
+| RF-01 (existente) | PE inválida | Socio con un número de BPS sin números (`sin-numeros`) | "Ingresá tu número de BPS para continuar.", sin llamar a la API | ✅ |
 
 ### CN-UI-06 — Tabla de decisión: rol de la sesión × área solicitada
 

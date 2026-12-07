@@ -339,7 +339,7 @@ async function resetClave() {
       <section class="new-company-card admin-modal__card">
         <header class="new-company-card__header">
           <h2 id="edit-socio-title" class="new-company-card__header-heading">Editar socio</h2>
-          <p v-if="!editing.importadoMasivo" class="new-company-card__header-text">El identificador de acceso (BPS o cédula) y el email de cuenta no se cambian aquí.</p>
+          <p v-if="!editing.importadoMasivo" class="new-company-card__header-text">El BPS de acceso y el email de cuenta no se cambian aquí.</p>
           <p v-else class="new-company-card__header-text">Los campos en amarillo son datos provisionales de la carga masiva. Reemplazalos por el dato real.</p>
           <p v-if="labelsCamposFicticios(editing.camposFicticios).length" class="socio-ficticios-list new-company-card__header-text">
             Provisionales: {{ labelsCamposFicticios(editing.camposFicticios).join(', ') }}
@@ -353,7 +353,7 @@ async function resetClave() {
             <input v-if="fieldHint('bps')" v-model="editForm.bps" class="field-ficticio__input new-company-form__input" inputmode="numeric" placeholder="BPS real (mín. 9 dígitos)">
             <input v-else class="field-ficticio__input new-company-form__input" :value="adminIdentificadorLabel(editing)" readonly>
             <small v-if="fieldHint('bps')" class="new-company-form__note">Dato provisional. Completá el BPS real.</small>
-            <small v-else class="new-company-form__note">Se define solo en el alta: BPS o cédula, no ambos.</small>
+            <small v-else class="new-company-form__note">Se define solo en el alta: es el BPS con el que ingresa el socio.</small>
           </label>
           <label class="new-company-form__label" :class="{ 'field-ficticio': fieldHint('rut') }">RUT o cédula *
             <input v-model="editForm.rut" class="field-ficticio__input new-company-form__input" inputmode="numeric" required placeholder="RUT (12 dígitos) o cédula (8 dígitos)">
