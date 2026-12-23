@@ -5,9 +5,11 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import PostulanteOfertasView from './PostulanteOfertasView.vue'
 import { applicantOfferService } from '../../services/applicantOfferService'
+import { ApiRequestError } from '../../services/http'
 import { postulanteService } from '../../services/postulanteService'
 import type { JobOffer } from '../../services/types'
 import { pageOf } from '../../test/pages'
+import { userFacingError } from '../../utils/userMessage'
 
 vi.mock('../../services/applicantOfferService', () => ({
   applicantOfferService: { list: vi.fn(), listRubros: vi.fn(), listApplications: vi.fn(), apply: vi.fn() },
@@ -120,14 +122,55 @@ describe('ofertas de empleo del postulante', () => {
       expect(wrapper.findAll('.offer-card')[0].text()).toContain('Postulado')
     })
 
-    it('si el servidor rechaza la postulación muestra el motivo', async () => {
+    const confirmar = (wrapper: Awaited<ReturnType<typeof montar>>) =>
+      wrapper.findAll('button').find((b) => b.text() === 'Confirmar Postulación')!
+
+    it('si el servidor rechaza la postulación muestra el motivo dentro del modal y deja reintentar', async () => {
       const wrapper = await conPerfiles([perfil], [cv])
-      vi.mocked(applicantOfferService.apply).mockRejectedValue(new Error('La oferta ya no recibe postulaciones'))
+      vi.mocked(applicantOfferService.apply).mockRejectedValue(new Error('Sin conexión con el servidor'))
       await postularme(wrapper).trigger('click')
-      await wrapper.findAll('button').find((b) => b.text() === 'Confirmar Postulación')!.trigger('click')
+      await confirmar(wrapper).trigger('click')
       await flushPromises()
-      expect(wrapper.text()).toContain('La oferta ya no recibe postulaciones')
+      expect(wrapper.find('.modal__options .app-alert').text()).toContain('Sin conexión con el servidor')
+      expect(wrapper.find('.postulante-offers .app-alert').exists()).toBe(false)
       expect(wrapper.find('#apply-modal-title').exists()).toBe(true)
+      expect(confirmar(wrapper).attributes('disabled')).toBeUndefined()
+      expect(applicantOfferService.list).toHaveBeenCalledTimes(1)
+    })
+
+    it('un 400 (perfil sin CV, por ejemplo) se explica en el modal sin recargar la lista', async () => {
+      const wrapper = await conPerfiles([perfil], [cv])
+      vi.mocked(applicantOfferService.apply).mockRejectedValue(
+        new ApiRequestError(400, '/postulante/ofertas/1/postulaciones', null, 'El perfil seleccionado necesita un CV asociado'))
+      await postularme(wrapper).trigger('click')
+      await confirmar(wrapper).trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.modal__options .app-alert').text()).toContain('El perfil seleccionado necesita un CV asociado')
+      expect(confirmar(wrapper).attributes('disabled')).toBeUndefined()
+      expect(applicantOfferService.list).toHaveBeenCalledTimes(1)
+      expect(applicantOfferService.listApplications).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([409, 404])('si la oferta cambió con el modal abierto (%i) lo explica ahí, no deja reintentar y actualiza la lista', async (status) => {
+      const wrapper = await conPerfiles([perfil], [cv])
+      const rechazo = new ApiRequestError(status, '/postulante/ofertas/1/postulaciones', null, 'La oferta ya no recibe postulaciones')
+      vi.mocked(applicantOfferService.apply).mockRejectedValue(rechazo)
+      await postularme(wrapper).trigger('click')
+      await confirmar(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('.modal__options .app-alert').text()).toBe(userFacingError(rechazo, 'enviar la postulación'))
+      expect(wrapper.find('.postulante-offers .app-alert').exists()).toBe(false)
+      expect(confirmar(wrapper).attributes('disabled')).toBeDefined()
+      // La lista de ofertas y «Mis postulaciones» se vuelven a pedir para mostrar el estado actual.
+      expect(applicantOfferService.list).toHaveBeenCalledTimes(2)
+      expect(applicantOfferService.listApplications).toHaveBeenCalledTimes(2)
+
+      // Al volver a abrir el modal arranca sin el error y con el botón habilitado.
+      await wrapper.findAll('button').find((b) => b.text() === 'Cancelar')!.trigger('click')
+      await postularme(wrapper).trigger('click')
+      expect(wrapper.find('.modal__options .app-alert').exists()).toBe(false)
+      expect(confirmar(wrapper).attributes('disabled')).toBeUndefined()
     })
 
     it('cancelar y el fondo cierran la selección sin postular', async () => {

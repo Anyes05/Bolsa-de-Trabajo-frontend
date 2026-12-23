@@ -99,6 +99,9 @@ describe('modal para notificar al postulante', () => {
   it('explica qué estado deja cada resultado', () => {
     const wrapper = montar({ applications: [postulacion(1)] })
     expect(wrapper.text()).toContain('«Seleccionado» pasa la postulación a Contactada y «No seleccionado», a Descartada.')
+    // Con «Empresa reservada» la empresa se da a conocer solo al seleccionar.
+    expect(wrapper.text()).toContain('Si queda seleccionado, también le llegan el nombre y el correo de tu empresa')
+    expect(wrapper.text()).not.toContain('con los datos de la vacante y de tu empresa')
   })
 
   it('una postulación descartada no se selecciona y una seleccionada no se descarta', async () => {

@@ -199,6 +199,8 @@ describe('gestión de ofertas del socio', () => {
     vi.mocked(offerService.create).mockResolvedValueOnce(oferta(9, 'ACTIVA'))
     const wrapper = await montar()
     expect(wrapper.findComponent(OfferFormModal).exists()).toBe(false)
+    // Mismo rótulo que en la documentación y en la vista del administrador.
+    expect(wrapper.find('.acciones button').text()).toBe('Nueva oferta')
 
     await wrapper.find('.acciones button').trigger('click')
     const modal = wrapper.findComponent(OfferFormModal)

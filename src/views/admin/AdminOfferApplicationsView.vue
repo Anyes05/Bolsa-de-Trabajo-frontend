@@ -26,17 +26,22 @@ const subtitle = computed(() => {
   return `${total} ${total === 1 ? 'postulación recibida' : 'postulaciones recibidas'} · ${offer.value.socioNombre}`
 })
 
+/** Un 404 quiere decir que la oferta no existe: se muestra «Oferta no encontrada» en lugar de un error. */
+function notFoundAs<T>(fallback: T) {
+  return (cause: unknown) => {
+    if (cause instanceof ApiRequestError && cause.status === 404) return fallback
+    throw cause
+  }
+}
+
 async function load() {
   loading.value = true
   error.value = null
   try {
     const id = Number(route.params.offerId)
     const [loadedOffer, received] = await Promise.all([
-      offerService.get(id).catch((cause: unknown) => {
-        if (cause instanceof ApiRequestError && cause.status === 404) return null
-        throw cause
-      }),
-      adminApplicantService.listOfferApplications(id),
+      offerService.get(id).catch(notFoundAs(null)),
+      adminApplicantService.listOfferApplications(id).catch(notFoundAs<ReceivedApplication[]>([])),
     ])
     offer.value = loadedOffer
     applications.value = loadedOffer ? received : []

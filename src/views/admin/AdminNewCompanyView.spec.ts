@@ -207,7 +207,7 @@ describe('alta de nuevo socio', () => {
       const alta = deferred<SocioRecord>()
       vi.mocked(socioService.createSocio).mockReturnValueOnce(alta.promise)
       await wrapper.find('form').trigger('submit')
-      expect(boton(wrapper, 'Creando...').attributes('disabled')).toBeDefined()
+      expect(boton(wrapper, 'Registrando...').attributes('disabled')).toBeDefined()
       expect(socioService.createSocio).toHaveBeenCalledWith({
         bps: '123456789',
         email: 'cuenta@sur.uy',
@@ -305,7 +305,7 @@ describe('alta de nuevo socio', () => {
       vi.mocked(socioService.createSocio).mockRejectedValueOnce(errorApi('El BPS ya está registrado'))
       await enviar(wrapper)
       expect(alerta(wrapper)).toContain('El BPS ya está registrado')
-      expect(boton(wrapper, 'Crear Socio').attributes('disabled')).toBeUndefined()
+      expect(boton(wrapper, 'Registrar socio').attributes('disabled')).toBeUndefined()
     })
   })
 

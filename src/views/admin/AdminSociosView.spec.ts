@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { DOMWrapper, flushPromises, mount, VueWrapper } from '@vue/test-utils'
 import AdminSociosView from './AdminSociosView.vue'
@@ -23,7 +23,7 @@ vi.mock('../../services/socioService', async (importOriginal) => {
     ...original,
     socioService: {
       getSocios: vi.fn(), pageSocios: vi.fn(), getRubros: vi.fn(), updateSocio: vi.fn(), deleteSocio: vi.fn(),
-      habilitarAcceso: vi.fn(), resetClaveProvisional: vi.fn(),
+      habilitarAcceso: vi.fn(), resetClaveProvisional: vi.fn(), enviarCredenciales: vi.fn(),
     },
   }
 })
@@ -65,11 +65,12 @@ function deferred<T>() {
 
 type Wrapper = VueWrapper<InstanceType<typeof AdminSociosView>>
 
-// Doble del backend (SocioService.pageSocios): busca e identifica incompletos en el servidor.
+// Doble del backend (SocioService.pageSocios): busca, filtra por estado e identifica incompletos en el servidor.
 function servidor(lista: SocioRecord[]) {
-  vi.mocked(socioService.pageSocios).mockImplementation(async ({ q = '', incompletos = false } = {}) => {
+  vi.mocked(socioService.pageSocios).mockImplementation(async ({ q = '', incompletos = false, estado = '' } = {}) => {
     const term = q.trim().toLowerCase()
     return pageOf(lista.filter((s) => (!incompletos || (s.camposFicticios?.length ?? 0) > 0 || s.accesoHabilitado === false)
+      && (!estado || s.estadoMorosidad === estado)
       && (!term || [s.razonSocial, s.bps, s.rut, s.nombreRubro, s.emailUsuario, s.emailContacto]
         .some((v) => (v ?? '').toLowerCase().includes(term)))))
   })
@@ -123,8 +124,13 @@ async function clickForzado(elemento: DOMWrapper<Element>) {
 const errorApi = (detalle: string) => new ApiRequestError(400, '/admin/socios', { detail: detalle }, detalle)
 
 describe('gestión de socios del administrador', () => {
+  let confirmar: ReturnType<typeof vi.spyOn>
   beforeEach(() => {
     vi.resetAllMocks()
+    confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  })
+  afterEach(() => {
+    confirmar.mockRestore()
   })
 
   describe('carga y listado', () => {
@@ -179,7 +185,7 @@ describe('gestión de socios del administrador', () => {
       ])
 
       expect(wrapper.text()).toContain('3 socios listados')
-      expect(socioService.pageSocios).toHaveBeenCalledWith({ q: '', incompletos: false, page: 0 })
+      expect(socioService.pageSocios).toHaveBeenCalledWith({ q: '', incompletos: false, estado: '', page: 0 })
       expect(wrapper.find('a[href="/admin/socios/importacion"]').text()).toBe('Carga masiva')
       expect(wrapper.find('a[href="/admin/socios/nueva"]').text()).toContain('Nuevo Socio')
 
@@ -225,7 +231,7 @@ describe('gestión de socios del administrador', () => {
       const buscador = wrapper.find('input[aria-label^="Buscar socios"]')
       await buscador.setValue('  INDUSTRIA ')
       await waitForSearch()
-      expect(socioService.pageSocios).toHaveBeenLastCalledWith({ q: '  INDUSTRIA ', incompletos: false, page: 0 })
+      expect(socioService.pageSocios).toHaveBeenLastCalledWith({ q: '  INDUSTRIA ', incompletos: false, estado: '', page: 0 })
       expect(wrapper.findAll('tbody tr')).toHaveLength(1)
       expect(wrapper.text()).toContain('1 socios listados')
 
@@ -241,12 +247,46 @@ describe('gestión de socios del administrador', () => {
       await waitForSearch()
       await wrapper.find('input[type="checkbox"]').setValue(true)
       await flushPromises()
-      expect(socioService.pageSocios).toHaveBeenLastCalledWith({ q: '', incompletos: true, page: 0 })
+      expect(socioService.pageSocios).toHaveBeenLastCalledWith({ q: '', incompletos: true, estado: '', page: 0 })
       expect(wrapper.findAll('tbody tr').map((tr) => tr.find('strong').text())).toEqual(['Alfa', 'Beta'])
 
       await buscador.setValue('alfa')
       await waitForSearch()
       expect(wrapper.findAll('tbody tr').map((tr) => tr.find('strong').text())).toEqual(['Alfa'])
+    })
+
+    it('filtra por estado en el servidor y se combina con los otros filtros (CS8)', async () => {
+      const wrapper = await montar([
+        socio(1, { razonSocial: 'Alfa' }),
+        socio(2, { razonSocial: 'Beta', estadoMorosidad: 'MOROSO', camposFicticios: ['rut'] }),
+        socio(3, { razonSocial: 'Gamma', estadoMorosidad: 'MOROSO' }),
+        socio(4, { razonSocial: 'Delta', estadoMorosidad: 'INACTIVO', activo: false }),
+      ])
+      const filtro = wrapper.find('select.company-state-filter__select')
+      expect(filtro.findAll('option').map((o) => o.text())).toEqual(['Todos los estados', 'Al día', 'Moroso', 'Inactivo'])
+      expect((filtro.element as HTMLSelectElement).value).toBe('')
+
+      await filtro.setValue('MOROSO')
+      await flushPromises()
+      expect(socioService.pageSocios).toHaveBeenLastCalledWith({ q: '', incompletos: false, estado: 'MOROSO', page: 0 })
+      expect(wrapper.findAll('tbody tr').map((tr) => tr.find('strong').text())).toEqual(['Beta', 'Gamma'])
+      expect(wrapper.text()).toContain('2 socios listados')
+
+      await wrapper.find('input[type="checkbox"]').setValue(true)
+      await flushPromises()
+      expect(socioService.pageSocios).toHaveBeenLastCalledWith({ q: '', incompletos: true, estado: 'MOROSO', page: 0 })
+      expect(wrapper.findAll('tbody tr').map((tr) => tr.find('strong').text())).toEqual(['Beta'])
+
+      await wrapper.find('input[type="checkbox"]').setValue(false)
+      await filtro.setValue('INACTIVO')
+      await flushPromises()
+      expect(wrapper.findAll('tbody tr').map((tr) => tr.find('strong').text())).toEqual(['Delta'])
+
+      // «Todos los estados» vuelve al listado completo.
+      await filtro.setValue('')
+      await flushPromises()
+      expect(socioService.pageSocios).toHaveBeenLastCalledWith({ q: '', incompletos: false, estado: '', page: 0 })
+      expect(wrapper.findAll('tbody tr')).toHaveLength(4)
     })
   })
 
@@ -302,16 +342,35 @@ describe('gestión de socios del administrador', () => {
   })
 
   describe('alta y baja', () => {
-    it('da de baja a un socio activo y refleja el resultado', async () => {
+    it('pide confirmación con las consecuencias, da de baja al socio activo y refleja el resultado', async () => {
       const wrapper = await montar([socio(1), socio(2)])
       vi.mocked(socioService.deleteSocio).mockResolvedValueOnce(socio(1, { activo: false }))
 
       await fila(wrapper, 'Socio 1').find('.company-toggle').trigger('click')
       await flushPromises()
 
+      expect(confirmar).toHaveBeenCalledTimes(1)
+      const pregunta = String(confirmar.mock.calls[0]![0])
+      expect(pregunta).toContain('¿Dar de baja a «Socio 1»?')
+      expect(pregunta).toContain('Pierde el acceso al sistema y se le cierra la sesión abierta.')
+      expect(pregunta).toContain('para reactivarlo se usa el historial de socios')
       expect(socioService.deleteSocio).toHaveBeenCalledWith(1)
       expect(fila(wrapper, 'Socio 1').find('.company-toggle').attributes('aria-label')).toBe('Reactivar socio')
       expect(fila(wrapper, 'Socio 2').find('.company-toggle').attributes('aria-label')).toBe('Dar de baja al socio')
+    })
+
+    it('si se cancela la confirmación, no da de baja y el interruptor queda como estaba (CS8)', async () => {
+      const wrapper = await montar([socio(1)])
+      confirmar.mockReturnValueOnce(false)
+
+      await fila(wrapper, 'Socio 1').find('.company-toggle').trigger('click')
+      await flushPromises()
+
+      expect(confirmar).toHaveBeenCalledTimes(1)
+      expect(socioService.deleteSocio).not.toHaveBeenCalled()
+      const interruptor = fila(wrapper, 'Socio 1').find('.company-toggle')
+      expect(interruptor.classes()).toContain('company-toggle--on')
+      expect(interruptor.attributes('aria-label')).toBe('Dar de baja al socio')
     })
 
     it('muestra el error si falla la baja', async () => {
@@ -327,6 +386,8 @@ describe('gestión de socios del administrador', () => {
       await fila(wrapper, 'Socio 5').find('.company-toggle').trigger('click')
       await flushPromises()
       expect(push).toHaveBeenCalledWith({ name: 'admin-socios-historial', query: { socio: 5 } })
+      // Reactivar no cambia nada todavía: el reingreso se confirma en el historial, con su fecha (CS9).
+      expect(confirmar).not.toHaveBeenCalled()
       expect(socioService.deleteSocio).not.toHaveBeenCalled()
     })
   })
@@ -438,6 +499,21 @@ describe('gestión de socios del administrador', () => {
       expect(socioService.updateSocio).not.toHaveBeenCalled()
     })
 
+    it('conserva el rubro desactivado del socio, marcado como inactivo, y lo guarda sin cambiarlo (CS17)', async () => {
+      const wrapper = await montar([socio(1, { razonSocial: 'Alfa', rubroId: 9, nombreRubro: 'Textil' })])
+      await abrirEdicion(wrapper, 'Alfa')
+
+      const rubro = campo(wrapper, 'Rubro').find('select')
+      expect(rubro.findAll('option').map((o) => o.text())).toEqual(['Seleccionar rubro', 'Comercio', 'Industria', 'Textil (inactivo)'])
+      expect((rubro.element as HTMLSelectElement).value).toBe('9')
+
+      vi.mocked(socioService.updateSocio).mockResolvedValueOnce(socio(1, { razonSocial: 'Alfa', rubroId: 9, nombreRubro: 'Textil' }))
+      await modal(wrapper).find('form').trigger('submit')
+      await flushPromises()
+      expect(socioService.updateSocio).toHaveBeenCalledWith(1, expect.objectContaining({ rubroId: 9 }))
+      expect(modal(wrapper).exists()).toBe(false)
+    })
+
     it('guarda los cambios normalizando el payload y actualiza la fila', async () => {
       const wrapper = await montar([socio(1, { razonSocial: 'Alfa' }), socio(2, { razonSocial: 'Beta' })])
       await abrirEdicion(wrapper, 'Alfa')
@@ -537,6 +613,36 @@ describe('gestión de socios del administrador', () => {
       expect(boton(modal(wrapper), 'Habilitar acceso y enviar clave').attributes('disabled')).toBeUndefined()
     })
 
+    it.each([
+      ['dado de baja (cuenta inactiva)', { activo: false, estadoMorosidad: 'INACTIVO' as const }],
+      ['con la ficha inactiva', { activo: true, estadoMorosidad: 'INACTIVO' as const }],
+    ])('no ofrece habilitar el acceso a un socio importado %s: explica que primero hay que reactivarlo (CS10)', async (_caso, estado) => {
+      const wrapper = await montar([socio(1, { razonSocial: 'Importado', importadoMasivo: true, accesoHabilitado: false, ...estado })])
+      await abrirEdicion(wrapper, 'Importado')
+
+      const habilitar = boton(modal(wrapper), 'Habilitar acceso y enviar clave')
+      expect(habilitar.attributes('disabled')).toBeDefined()
+      expect(habilitar.attributes('aria-describedby')).toBe('habilitar-acceso-inactivo')
+      expect(modal(wrapper).find('#habilitar-acceso-inactivo').text())
+        .toBe('Para habilitar el acceso, primero reactivá al socio desde el historial de socios: está inactivo y no puede entrar al sistema.')
+      expect(modal(wrapper).text()).not.toContain('Cuando BPS y email de cuenta sean reales')
+      // Ni forzando el clic se pide al servidor (que igual lo rechaza con 409).
+      await clickForzado(habilitar)
+      expect(socioService.habilitarAcceso).not.toHaveBeenCalled()
+    })
+
+    it('al socio activo sin acceso le explica cuándo habilitarlo y el botón queda disponible', async () => {
+      const wrapper = await montar([socio(1, { razonSocial: 'Importado', importadoMasivo: true, accesoHabilitado: false })])
+      await abrirEdicion(wrapper, 'Importado')
+      const habilitar = boton(modal(wrapper), 'Habilitar acceso y enviar clave')
+      expect(habilitar.attributes('disabled')).toBeUndefined()
+      expect(habilitar.attributes('aria-describedby')).toBeUndefined()
+      expect(modal(wrapper).text()).toContain('Cuando BPS y email de cuenta sean reales')
+      expect(modal(wrapper).find('#habilitar-acceso-inactivo').exists()).toBe(false)
+      // Sin acceso habilitado todavía no hay credenciales que reenviar.
+      expect(modal(wrapper).findAll('button').some((b) => b.text().includes('Reenviar credenciales'))).toBe(false)
+    })
+
     it('restablece la clave provisional y la limpia al cerrar', async () => {
       const wrapper = await montar([socio(1, { razonSocial: 'Alfa' })])
       await abrirEdicion(wrapper, 'Alfa')
@@ -545,6 +651,8 @@ describe('gestión de socios del administrador', () => {
 
       await boton(modal(wrapper), 'Generar nueva clave').trigger('click')
       expect(boton(modal(wrapper), 'Generando...').attributes('disabled')).toBeDefined()
+      // Mientras se genera la clave tampoco se puede reenviar por correo.
+      expect(boton(modal(wrapper), 'Reenviar credenciales').attributes('disabled')).toBeDefined()
       expect(socioService.resetClaveProvisional).toHaveBeenCalledWith(1)
       pedido.resolve(socio(1, { razonSocial: 'Alfa', passwordProvisional: 'Nueva-456' }))
       await flushPromises()
@@ -573,16 +681,66 @@ describe('gestión de socios del administrador', () => {
       expect(modal(wrapper).text()).toContain('Socio sin email')
       expect(modal(wrapper).text()).not.toContain('Comunícasela al socio')
     })
+
+    it('reenvía las credenciales por correo después del alta, con confirmación (CS7)', async () => {
+      const wrapper = await montar([socio(1, { razonSocial: 'Alfa', emailContacto: 'contacto@alfa.uy' })])
+      await abrirEdicion(wrapper, 'Alfa')
+      expect(modal(wrapper).text()).toContain('«Reenviar credenciales» genera una clave nueva y se la manda por correo al socio')
+
+      const envio = deferred<{ destinatario: string; passwordProvisional: string; mensaje: string }>()
+      vi.mocked(socioService.enviarCredenciales).mockReturnValueOnce(envio.promise)
+      await boton(modal(wrapper), 'Reenviar credenciales').trigger('click')
+      expect(String(confirmar.mock.calls[0]![0])).toContain('¿Reenviar las credenciales a «Alfa» por correo?')
+      expect(String(confirmar.mock.calls[0]![0])).toContain('la que tenga deja de servir')
+      expect(socioService.enviarCredenciales).toHaveBeenCalledWith(1)
+      expect(boton(modal(wrapper), 'Enviando...').attributes('disabled')).toBeDefined()
+      expect(boton(modal(wrapper), 'Enviando...').attributes('aria-busy')).toBe('true')
+      expect(boton(modal(wrapper), 'Generar nueva clave').attributes('disabled')).toBeDefined()
+
+      envio.resolve({ destinatario: 'contacto@alfa.uy', passwordProvisional: 'Mail-789', mensaje: 'Credenciales enviadas a contacto@alfa.uy' })
+      await flushPromises()
+      expect(modal(wrapper).text()).toContain('Mail enviado a contacto@alfa.uy con las credenciales y el aviso de 24 horas.')
+      expect((modal(wrapper).find('input[autocomplete="off"]').element as HTMLInputElement).value).toBe('Mail-789')
+      expect(boton(modal(wrapper), 'Reenviar credenciales').attributes('disabled')).toBeUndefined()
+    })
+
+    it('si se cancela no reenvía, y si el envío falla muestra el error', async () => {
+      const wrapper = await montar([socio(1, { razonSocial: 'Alfa' })])
+      await abrirEdicion(wrapper, 'Alfa')
+
+      confirmar.mockReturnValueOnce(false)
+      await boton(modal(wrapper), 'Reenviar credenciales').trigger('click')
+      expect(socioService.enviarCredenciales).not.toHaveBeenCalled()
+
+      vi.mocked(socioService.enviarCredenciales).mockRejectedValueOnce(errorApi('El servicio de correo no está configurado'))
+      await boton(modal(wrapper), 'Reenviar credenciales').trigger('click')
+      await flushPromises()
+      expect(modal(wrapper).text()).toContain('El servicio de correo no está configurado')
+      expect(modal(wrapper).find('input[autocomplete="off"]').exists()).toBe(false)
+      expect(boton(modal(wrapper), 'Reenviar credenciales').attributes('disabled')).toBeUndefined()
+    })
+
+    it('no ofrece reenviar las credenciales a un socio dado de baja', async () => {
+      const wrapper = await montar([socio(1, { razonSocial: 'Baja', activo: false, estadoMorosidad: 'INACTIVO' })])
+      await abrirEdicion(wrapper, 'Baja')
+      expect(modal(wrapper).findAll('button').some((b) => b.text().includes('Reenviar credenciales'))).toBe(false)
+      expect(modal(wrapper).text()).not.toContain('«Reenviar credenciales»')
+    })
   })
 
-  it('sin un socio en edición, guardar, habilitar acceso y resetear la clave no hacen nada', async () => {
+  it('sin un socio en edición, guardar, habilitar acceso, resetear la clave y reenviar no hacen nada', async () => {
     const wrapper = await montar([socio(1)])
-    const vm = wrapper.vm as unknown as { saveEdit: () => Promise<void>; habilitarAcceso: () => Promise<void>; resetClave: () => Promise<void> }
+    const vm = wrapper.vm as unknown as {
+      saveEdit: () => Promise<void>; habilitarAcceso: () => Promise<void>; resetClave: () => Promise<void>; reenviarCredenciales: () => Promise<void>
+    }
     await vm.saveEdit()
     await vm.habilitarAcceso()
     await vm.resetClave()
+    await vm.reenviarCredenciales()
     expect(socioService.updateSocio).not.toHaveBeenCalled()
     expect(socioService.habilitarAcceso).not.toHaveBeenCalled()
     expect(socioService.resetClaveProvisional).not.toHaveBeenCalled()
+    expect(socioService.enviarCredenciales).not.toHaveBeenCalled()
+    expect(confirmar).not.toHaveBeenCalled()
   })
 })

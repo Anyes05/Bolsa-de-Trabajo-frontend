@@ -20,10 +20,11 @@ const form = reactive({
   confirmPassword: '',
 })
 
+const passwordsMatch = computed(() => form.newPassword === form.confirmPassword)
 const canSubmit = computed(() => (
   form.currentPassword.length > 0
   && isValidPassword(form.newPassword)
-  && form.newPassword === form.confirmPassword
+  && passwordsMatch.value
 ))
 
 async function submit() {
@@ -75,6 +76,7 @@ function logout() {
           <label class="access-form__label">
             Confirmar nueva contraseña *
             <PasswordInput v-model="form.confirmPassword" input-class="access-form__input" required :minlength="8" autocomplete="new-password" />
+            <small v-if="form.confirmPassword && !passwordsMatch" class="access-form__error">Las contraseñas no coinciden.</small>
           </label>
           <AppAlert v-if="error">{{ error }}</AppAlert>
           <AppButton type="submit" :disabled="busy || !canSubmit" :loading="busy">
@@ -109,6 +111,11 @@ function logout() {
     border: 1px solid var(--t-line-d5dde6);
     border-radius: 10px;
     font-size: 14px;
+  }
+
+  .access-form__error {
+    color: var(--t-fgv-danger);
+    font-size: 12px;
   }
 
   .access-link {

@@ -236,7 +236,7 @@ async function sendCredentialsMail() {
         <footer class="new-company-form__footer">
           <RouterLink class="new-company-cancel new-company-form__footer-link" to="/admin/socios">Cancelar</RouterLink>
           <button class="new-company-submit new-company-form__footer-button" type="submit" :disabled="busy" :class="{ 'loading-indicator': busy }" :aria-busy="busy || undefined">
-            {{ busy ? 'Creando...' : 'Crear Socio' }}
+            {{ busy ? 'Registrando...' : 'Registrar socio' }}
           </button>
         </footer>
       </form>

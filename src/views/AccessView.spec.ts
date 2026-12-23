@@ -100,6 +100,16 @@ describe('vista de acceso', () => {
     expect(wrapper.find('.app-alert--success').text()).toBe(aviso)
   })
 
+  it('si el servidor cerró la sesión, explica por qué hay que volver a ingresar', async () => {
+    router = crearRouter()
+    await router.push({ name: 'access', query: { sesion: 'vencida' } })
+    await router.isReady()
+    wrapper = mount(AccessView, { global: { plugins: [router], stubs: { GoogleSignInButton: GoogleFalso } } })
+
+    expect(wrapper.find('.app-alert--info').text()).toContain('Tu sesión se cerró')
+    expect(wrapper.find('.app-alert--success').exists()).toBe(false)
+  })
+
   it('muestra los tres roles y el enlace de registro', async () => {
     await montar()
     const roles = wrapper.findAll('.role-option')

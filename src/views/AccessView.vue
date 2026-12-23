@@ -25,6 +25,8 @@ const accountDeleted = route.query.cuenta === 'eliminada'
 const deletedNotice = route.query.correo === 'enviado'
   ? 'Tu cuenta fue eliminada junto con todos tus datos. Te enviamos un correo para avisarte.'
   : 'Tu cuenta fue eliminada junto con todos tus datos.'
+// Llega desde cualquier pantalla cuando el servidor rechazó la sesión guardada.
+const sessionExpired = route.query.sesion === 'vencida'
 const auth = useAuthStore()
 const googleRegistration = useGoogleRegistrationStore()
 const googleLinkCredential = ref<GoogleCredential | null>(null)
@@ -136,6 +138,9 @@ async function signInGoogle(credential: GoogleCredential) {
         <h2 id="access-title" class="access-card__title">Bienvenido</h2>
         <p class="access-card__subtitle">¿Cómo quieres ingresar?</p>
         <AppAlert v-if="accountDeleted" tone="success">{{ deletedNotice }}</AppAlert>
+        <AppAlert v-if="sessionExpired" tone="info">
+          Tu sesión se cerró porque venció o porque se cerró sesión o se cambió la contraseña en otro equipo. Iniciá sesión de nuevo.
+        </AppAlert>
         <nav class="access-card__roles" aria-label="Selección de rol">
           <RoleOption
             v-for="option in roleOptions"

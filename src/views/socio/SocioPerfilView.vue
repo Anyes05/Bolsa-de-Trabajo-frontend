@@ -12,6 +12,7 @@ import { localidadesConActual } from '../../data/localidades'
 import { socioPerfilService } from '../../services/socioPerfilService'
 import type { RubroOption, SocioRecord } from '../../services/types'
 import { isValidPassword, PASSWORD_HINT } from '../../utils/password'
+import { telefonoError } from '../../utils/registrationFormat'
 import { useAuthStore } from '../../stores/auth'
 import { userFacingError } from '../../utils/userMessage'
 
@@ -28,6 +29,8 @@ const savedHint = ref('')
 const passwordHint = ref('')
 const passwordError = ref('')
 const photoError = ref('')
+const photoMessage = ref('')
+const phoneError = ref('')
 const uploadingPhoto = ref(false)
 const mailBusy = ref(false)
 const mailHint = ref('')
@@ -56,13 +59,20 @@ const initials = computed(() => (
   displayName.value.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'S'
 ))
 const localidadOptions = computed(() => localidadesConActual(form.localidad))
+/** CS17: un rubro desactivado ya no se puede elegir, pero el socio que lo tiene lo conserva al guardar. */
+const rubroOptions = computed(() => {
+  const actual = socio.value
+  if (actual?.rubroId == null || rubros.value.some((rubro) => rubro.id === actual.rubroId)) return rubros.value
+  return [...rubros.value, { id: actual.rubroId, nombreRubro: `${actual.nombreRubro} (inactivo)` }]
+})
 const emailCuenta = computed(() => socio.value?.emailUsuario || auth.email || '')
 const identificador = computed(() => (socio.value ? socioIdentificadorLabel(socio.value) : '—'))
 
+const passwordsMatch = computed(() => password.next === password.repeat)
 const canUpdatePassword = computed(() => (
   password.current.length > 0
   && isValidPassword(password.next)
-  && password.next === password.repeat
+  && passwordsMatch.value
 ))
 
 onMounted(load)
@@ -104,13 +114,16 @@ function emptyToNull(value: string) {
 }
 
 async function saveProfile() {
+  // Mismo formato que en el registro; el servidor aplica la misma regla.
+  phoneError.value = telefonoError(form.telefono)
   if (!form.rubroId) {
     error.value = 'Selecciona un rubro.'
     return
   }
-  saving.value = true
   error.value = ''
   savedHint.value = ''
+  if (phoneError.value) return
+  saving.value = true
   try {
     const updated = await socioPerfilService.update({
       razonSocial: form.razonSocial.trim(),
@@ -180,6 +193,7 @@ async function onPhotoChange(event: Event) {
   const file = input.files?.[0]
   input.value = ''
   photoError.value = ''
+  photoMessage.value = ''
   if (!file) return
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
     photoError.value = 'Elige una imagen (JPG, PNG o WEBP).'
@@ -192,6 +206,7 @@ async function onPhotoChange(event: Event) {
   uploadingPhoto.value = true
   try {
     await auth.uploadPhoto(file)
+    photoMessage.value = 'Tu foto de perfil se actualizó correctamente.'
   } catch (cause) {
     photoError.value = userFacingError(cause, 'actualizar la foto de perfil')
   } finally {
@@ -202,8 +217,10 @@ async function onPhotoChange(event: Event) {
 async function removePhoto() {
   uploadingPhoto.value = true
   photoError.value = ''
+  photoMessage.value = ''
   try {
     await auth.removePhoto()
+    photoMessage.value = 'Tu foto de perfil se eliminó correctamente.'
   } catch (cause) {
     photoError.value = userFacingError(cause, 'quitar la foto de perfil')
   } finally {
@@ -256,6 +273,7 @@ function logout() {
             <p class="socio-profile__identity-text">{{ emailCuenta }}</p>
             <span class="socio-profile__badge">{{ auth.isDirectivo ? 'Socio directivo' : 'Socio' }}</span>
             <small v-if="photoError" class="socio-profile__photo-error">{{ photoError }}</small>
+            <small v-if="photoMessage" class="socio-profile__photo-message" role="status">{{ photoMessage }}</small>
           </div>
         </section>
 
@@ -285,7 +303,8 @@ function logout() {
           <div class="socio-profile__row">
             <label class="socio-profile__card-label">
               Teléfono *
-              <input v-model="form.telefono" class="socio-profile__card-input" required>
+              <input v-model="form.telefono" class="socio-profile__card-input" required :aria-invalid="Boolean(phoneError)">
+              <small v-if="phoneError" class="socio-profile__card-error" role="alert">{{ phoneError }}</small>
             </label>
             <label class="socio-profile__card-label">
               Email de contacto
@@ -296,7 +315,7 @@ function logout() {
             Rubro *
             <select v-model="form.rubroId" class="socio-profile__card-select" required>
               <option value="" disabled>Seleccionar rubro</option>
-              <option v-for="rubro in rubros" :key="rubro.id" :value="String(rubro.id)">{{ rubro.nombreRubro }}</option>
+              <option v-for="rubro in rubroOptions" :key="rubro.id" :value="String(rubro.id)">{{ rubro.nombreRubro }}</option>
             </select>
           </label>
           <label class="socio-profile__card-label">
@@ -375,6 +394,7 @@ function logout() {
             <label class="socio-profile__card-label">
               Repetir contraseña *
               <PasswordInput v-model="password.repeat" input-class="socio-profile__card-input" autocomplete="new-password" />
+              <small v-if="password.repeat && !passwordsMatch" class="socio-profile__card-note">Las contraseñas no coinciden.</small>
             </label>
           </div>
           <AppAlert v-if="passwordError">{{ passwordError }}</AppAlert>
@@ -393,3 +413,20 @@ function logout() {
     </div>
   </SocioShell>
 </template>
+
+<style scoped>
+@layer blocks {
+  .socio-profile__photo-message {
+    display: block;
+    margin-top: 8px;
+    color: var(--t-fg-0b7a40);
+    font-size: 12px;
+  }
+
+  .socio-profile__card-error {
+    color: var(--t-fgv-danger);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+}
+</style>

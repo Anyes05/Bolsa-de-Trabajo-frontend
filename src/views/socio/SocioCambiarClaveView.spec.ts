@@ -56,11 +56,18 @@ describe('cambio de clave obligatorio del socio', () => {
     expect(boton.attributes('disabled')).toBeDefined()
     expect(wrapper.text()).toContain(PASSWORD_HINT)
 
+    await completar(wrapper, 'provisoria', CLAVE_VALIDA, '')
+    expect(wrapper.find('.access-form__error').exists()).toBe(false)
     await completar(wrapper, 'provisoria', CLAVE_VALIDA, 'OtraClave1!')
+    expect(wrapper.find('.access-form__error').text()).toBe('Las contraseñas no coinciden.')
     expect(boton.attributes('disabled')).toBeDefined()
     await wrapper.find('form').trigger('submit')
     expect(wrapper.text()).toContain(`Completa la clave actual y una nueva válida. ${PASSWORD_HINT}`)
     expect(authService.changePassword).not.toHaveBeenCalled()
+
+    await completar(wrapper, 'provisoria', CLAVE_VALIDA, CLAVE_VALIDA)
+    expect(wrapper.find('.access-form__error').exists()).toBe(false)
+    expect(boton.attributes('disabled')).toBeUndefined()
   })
 
   it('guarda la nueva clave, actualiza la sesión y entra a la bolsa', async () => {

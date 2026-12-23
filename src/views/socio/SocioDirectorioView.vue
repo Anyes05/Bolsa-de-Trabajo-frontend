@@ -78,7 +78,7 @@ function statusLabel(value: EstadoMorosidad) {
             <Landmark :size="18" aria-hidden="true" />
             Comisión Directiva – Vista restringida
           </h2>
-          <p class="socio-directory__banner-text">Como miembro directivo puedes ver el directorio de todos los socios del CCISJ, incluidos los inactivos.</p>
+          <p class="socio-directory__banner-text">Como miembro directivo puedes ver el directorio de los socios del CCISJ: al día, morosos e inactivos.</p>
         </div>
         <span class="socio-directory__banner-badge">Solo directivos</span>
       </div>
@@ -106,7 +106,7 @@ function statusLabel(value: EstadoMorosidad) {
 
       <div v-else class="socio-directory__table-wrap">
         <table class="socio-directory__table">
-          <thead>
+          <thead class="socio-directory__table-head">
             <tr>
               <th class="socio-directory__table-header-cell">Razón social</th>
               <th class="socio-directory__table-header-cell">Rubro</th>
@@ -115,16 +115,16 @@ function statusLabel(value: EstadoMorosidad) {
               <th class="socio-directory__table-header-cell">Estado</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody class="socio-directory__table-body">
             <tr v-for="member in filtered" :key="member.id" class="socio-directory__table-row">
-              <td class="socio-directory__table-cell">
+              <td class="socio-directory__table-cell socio-directory__table-cell--title">
                 <strong class="socio-directory__table-name">{{ member.razonSocial }}</strong>
                 <small class="socio-directory__table-note">Alta: {{ formatDate(member.fechaAlta) }}</small>
               </td>
-              <td class="socio-directory__table-cell">{{ member.rubro || '—' }}</td>
-              <td class="socio-directory__table-cell">{{ member.telefono || '—' }}</td>
-              <td class="socio-directory__table-cell">{{ member.email || '—' }}</td>
-              <td class="socio-directory__table-cell">
+              <td class="socio-directory__table-cell socio-directory__table-cell--wide" data-label="Rubro">{{ member.rubro || '—' }}</td>
+              <td class="socio-directory__table-cell" data-label="Teléfono">{{ member.telefono || '—' }}</td>
+              <td class="socio-directory__table-cell socio-directory__table-cell--email" data-label="Email">{{ member.email || '—' }}</td>
+              <td class="socio-directory__table-cell" data-label="Estado">
                 <span class="socio-directory__status" :class="statusClass(member.estadoMorosidad)">
                   {{ statusLabel(member.estadoMorosidad) }}
                 </span>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, Pencil, Plus, Search } from 'lucide-vue-next'
+import { Download, Mail, Pencil, Plus, Search } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AdminShell from '../../components/admin/AdminShell.vue'
@@ -16,7 +16,7 @@ import {
   socioIdentificadorLabel as adminIdentificadorLabel,
   socioService,
 } from '../../services/socioService'
-import type { RubroOption, SocioRecord } from '../../services/types'
+import type { EstadoMorosidad, RubroOption, SocioRecord } from '../../services/types'
 import { sociosExcelService } from '../../services/sociosExcelService'
 import { isCampoFicticio, labelsCamposFicticios } from '../../utils/camposFicticios'
 import { userFacingError } from '../../utils/userMessage'
@@ -25,14 +25,16 @@ const router = useRouter()
 const rubros = ref<RubroOption[]>([])
 const query = ref('')
 const onlyIncomplete = ref(false)
+// Filtro por estado (CS8): vacío es «Todos los estados».
+const estado = ref<EstadoMorosidad | ''>('')
 const error = ref('')
 const catalogBusy = ref(false)
 const exporting = ref(false)
 
-// Búsqueda, filtro de incompletos y paginación: los resuelve el backend.
+// Búsqueda, filtros de estado y de incompletos, y paginación: los resuelve el backend.
 const listado = useServerList<Page<SocioRecord>>({
-  fetch: (page) => socioService.pageSocios({ q: query.value, incompletos: onlyIncomplete.value, page }),
-  filters: [onlyIncomplete],
+  fetch: (page) => socioService.pageSocios({ q: query.value, incompletos: onlyIncomplete.value, estado: estado.value, page }),
+  filters: [onlyIncomplete, estado],
   search: query,
   initial: emptyPage(),
   onError: (exception) => { error.value = userFacingError(exception, 'cargar el listado de socios') },
@@ -60,6 +62,7 @@ const resetBusy = ref(false)
 const resetHint = ref('')
 const generatedPassword = ref('')
 const accessBusy = ref(false)
+const mailBusy = ref(false)
 const editForm = reactive({
   bps: '',
   emailUsuario: '',
@@ -97,6 +100,22 @@ function formatDate(value: string | null) {
 }
 
 const localidadOptions = computed(() => localidadesConActual(editForm.localidad))
+
+/** CS17: un rubro desactivado ya no se puede elegir, pero el socio que lo tiene lo conserva al editar. */
+function rubroOptions(socio: SocioRecord) {
+  if (socio.rubroId == null || rubros.value.some((rubro) => rubro.id === socio.rubroId)) return rubros.value
+  return [...rubros.value, { id: socio.rubroId, nombreRubro: `${socio.nombreRubro} (inactivo)` }]
+}
+
+/** Dado de baja o importado inactivo: no entra al sistema hasta que se lo reactiva desde el historial (CS9). */
+function socioInactivo(socio: SocioRecord) {
+  return !socio.activo || socio.estadoMorosidad === 'INACTIVO'
+}
+
+/** CS7: las credenciales se reenvían a los socios activos que ya tienen el acceso habilitado. */
+function puedeReenviarCredenciales(socio: SocioRecord) {
+  return !socioInactivo(socio) && socio.accesoHabilitado !== false
+}
 
 function emptyToNull(value: string) {
   const trimmed = value.trim()
@@ -177,6 +196,8 @@ async function toggleActive(socio: SocioRecord) {
     await router.push({ name: 'admin-socios-historial', query: { socio: socio.id } })
     return
   }
+  // La baja corta el acceso en el momento, también la sesión abierta: se confirma antes (CS8).
+  if (!window.confirm(`¿Dar de baja a «${socio.razonSocial}»? Pierde el acceso al sistema y se le cierra la sesión abierta. Se conservan su deuda, sus pagos y su historial; para reactivarlo se usa el historial de socios.`)) return
   error.value = ''
   try {
     const updated = await socioService.deleteSocio(socio.id)
@@ -191,7 +212,7 @@ function fieldHint(campo: string) {
 }
 
 async function habilitarAcceso() {
-  if (!editing.value) return
+  if (!editing.value || socioInactivo(editing.value)) return
   accessBusy.value = true
   editError.value = ''
   resetHint.value = ''
@@ -227,6 +248,26 @@ async function resetClave() {
     resetBusy.value = false
   }
 }
+
+// CS7 y CS4: después del alta también se pueden reenviar las credenciales (si la clave venció, por ejemplo).
+async function reenviarCredenciales() {
+  if (!editing.value) return
+  const socio = editing.value
+  if (!window.confirm(`¿Reenviar las credenciales a «${socio.razonSocial}» por correo? Se genera una clave provisional nueva y la que tenga deja de servir. Tiene 24 horas para cambiarla.`)) return
+  mailBusy.value = true
+  editError.value = ''
+  resetHint.value = ''
+  generatedPassword.value = ''
+  try {
+    const result = await socioService.enviarCredenciales(socio.id)
+    generatedPassword.value = result.passwordProvisional
+    resetHint.value = `Mail enviado a ${result.destinatario} con las credenciales y el aviso de 24 horas.`
+  } catch (exception) {
+    editError.value = userFacingError(exception, 'enviar el mail con las credenciales')
+  } finally {
+    mailBusy.value = false
+  }
+}
 </script>
 
 <template>
@@ -248,6 +289,13 @@ async function resetClave() {
         <Search :size="17" />
         <input v-model="query" class="company-search__input" aria-label="Buscar socios por razón social, RUT, cédula o rubro" placeholder="Buscar por razón social, RUT / Cédula o rubro...">
       </label>
+      <label class="company-state-filter">
+        <span class="visually-hidden">Filtrar por estado</span>
+        <select v-model="estado" class="company-state-filter__select">
+          <option value="">Todos los estados</option>
+          <option v-for="(label, key) in estadoMorosidadLabel" :key="key" :value="key">{{ label }}</option>
+        </select>
+      </label>
       <label class="company-incomplete-filter">
         <input v-model="onlyIncomplete" type="checkbox">
         Solo datos incompletos
@@ -261,8 +309,8 @@ async function resetClave() {
 
     <section v-else class="company-table-card" :aria-busy="busy">
       <div class="company-table-wrap">
-        <table class="company-table">
-          <thead>
+        <table class="company-table company-table--socios">
+          <thead class="company-table__head">
             <tr>
               <th class="company-table__header-cell">Socio<br><small class="company-table__note">BPS / Cédula</small></th>
               <th class="company-table__header-cell">RUT / Cédula</th>
@@ -277,7 +325,7 @@ async function resetClave() {
           </thead>
           <tbody class="company-table__tbody">
             <tr v-for="socio in socios" :key="socio.id" class="company-table__row">
-              <td class="company-table__cell">
+              <td class="company-table__cell company-table__cell--title">
                 <div class="company-table__identity">
                   <ProfileAvatar
                     class="company-table__avatar"
@@ -294,17 +342,17 @@ async function resetClave() {
                   </div>
                 </div>
               </td>
-              <td class="company-table__cell">{{ socio.rut || '—' }}</td>
-              <td class="company-table__cell">{{ socio.nombreRubro || '—' }}</td>
-              <td class="company-table__cell">
+              <td class="company-table__cell" data-label="RUT / Cédula">{{ socio.rut || '—' }}</td>
+              <td class="company-table__cell" data-label="Rubro">{{ socio.nombreRubro || '—' }}</td>
+              <td class="company-table__cell" data-label="Estado">
                 <span class="cash-status" :class="`cash-status--${estadoMorosidadTone(socio.estadoMorosidad)}`">
-                  <i class="cash-status__dot" />{{ estadoMorosidadLabel[socio.estadoMorosidad] }}
+                  {{ estadoMorosidadLabel[socio.estadoMorosidad] }}
                 </span>
               </td>
-              <td class="company-table__cell">{{ socio.esDirectivo ? 'Sí' : 'No' }}</td>
-              <td class="company-table__cell">{{ formatDate(socio.fechaAlta) }}</td>
-              <td class="company-table__cell">{{ formatDate(socio.fechaBaja) }}</td>
-              <td class="company-table__cell">
+              <td class="company-table__cell" data-label="Directivo">{{ socio.esDirectivo ? 'Sí' : 'No' }}</td>
+              <td class="company-table__cell" data-label="Alta">{{ formatDate(socio.fechaAlta) }}</td>
+              <td class="company-table__cell" data-label="Baja">{{ formatDate(socio.fechaBaja) }}</td>
+              <td class="company-table__cell" data-label="Activo">
                 <button
                   class="company-toggle"
                   :class="{ 'company-toggle--on': socio.activo }"
@@ -386,7 +434,7 @@ async function resetClave() {
           <label class="new-company-form__label" :class="{ 'field-ficticio': fieldHint('rubro') }">Rubro *
             <select v-model="editForm.rubroId" class="new-company-select new-company-form__new-company-select new-company-form__select field-ficticio__select" required>
               <option value="" disabled>Seleccionar rubro</option>
-              <option v-for="rubro in rubros" :key="rubro.id" :value="String(rubro.id)">{{ rubro.nombreRubro }}</option>
+              <option v-for="rubro in rubroOptions(editing)" :key="rubro.id" :value="String(rubro.id)">{{ rubro.nombreRubro }}</option>
             </select>
           </label>
           <label class="new-company-form__label" :class="{ 'field-ficticio': fieldHint('calle') }">Calle *
@@ -408,17 +456,24 @@ async function resetClave() {
           </label>
           <fieldset v-if="editing.accesoHabilitado === false" class="new-company-form__wide socio-reset-clave admin-modal__card-fieldset new-company-form__fieldset">
             <legend class="admin-modal__card-legend new-company-form__legend socio-reset-clave__legend">Habilitar acceso</legend>
-            <p class="admin-modal__card-text socio-reset-clave__text">Cuando BPS y email de cuenta sean reales, habilitá el ingreso y se envían las credenciales.</p>
-            <button class="company-edit socio-reset-clave__company-edit" type="button" :disabled="accessBusy" @click="habilitarAcceso">
+            <p v-if="socioInactivo(editing)" id="habilitar-acceso-inactivo" class="admin-modal__card-text socio-reset-clave__text">Para habilitar el acceso, primero reactivá al socio desde el historial de socios: está inactivo y no puede entrar al sistema.</p>
+            <p v-else class="admin-modal__card-text socio-reset-clave__text">Cuando BPS y email de cuenta sean reales, habilitá el ingreso y se envían las credenciales.</p>
+            <button class="company-edit socio-reset-clave__company-edit" type="button" :disabled="accessBusy || socioInactivo(editing)" :aria-describedby="socioInactivo(editing) ? 'habilitar-acceso-inactivo' : undefined" @click="habilitarAcceso">
               {{ accessBusy ? 'Habilitando...' : 'Habilitar acceso y enviar clave' }}
             </button>
           </fieldset>
           <fieldset class="new-company-form__wide socio-reset-clave admin-modal__card-fieldset new-company-form__fieldset">
             <legend class="admin-modal__card-legend new-company-form__legend socio-reset-clave__legend">Restablecer clave provisional</legend>
             <p class="admin-modal__card-text socio-reset-clave__text">Se genera una clave temporal al azar. El socio debe cambiarla dentro de las 24 horas desde que se le envía o se restablece; si vence, hay que generar una nueva.</p>
-            <button class="company-edit socio-reset-clave__company-edit" type="button" :disabled="resetBusy" :class="{ 'loading-indicator': resetBusy }" :aria-busy="resetBusy || undefined" @click="resetClave">
-              {{ resetBusy ? 'Generando...' : 'Generar nueva clave' }}
-            </button>
+            <p v-if="puedeReenviarCredenciales(editing)" class="admin-modal__card-text socio-reset-clave__text">«Reenviar credenciales» genera una clave nueva y se la manda por correo al socio, junto con su usuario (BPS).</p>
+            <div class="socio-reset-clave__actions">
+              <button class="company-edit socio-reset-clave__company-edit" type="button" :disabled="resetBusy || mailBusy" :class="{ 'loading-indicator': resetBusy }" :aria-busy="resetBusy || undefined" @click="resetClave">
+                {{ resetBusy ? 'Generando...' : 'Generar nueva clave' }}
+              </button>
+              <button v-if="puedeReenviarCredenciales(editing)" class="company-edit socio-reset-clave__company-edit" type="button" :disabled="resetBusy || mailBusy" :class="{ 'loading-indicator': mailBusy }" :aria-busy="mailBusy || undefined" @click="reenviarCredenciales">
+                <Mail v-if="!mailBusy" :size="14" aria-hidden="true" /> {{ mailBusy ? 'Enviando...' : 'Reenviar credenciales' }}
+              </button>
+            </div>
             <label v-if="generatedPassword" class="new-company-form__label">Clave provisional generada
               <PasswordInput input-class="new-company-form__input" :model-value="generatedPassword" readonly autocomplete="off" />
             </label>
@@ -483,6 +538,12 @@ async function resetClave() {
     justify-self: start;
   }
 
+  .socio-reset-clave__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
   .socio-incomplete,
   .socio-no-access {
     display: inline-block;
@@ -510,6 +571,24 @@ async function resetClave() {
     gap: 6px;
     color: var(--t-fg-445249);
     font-size: 13px;
+    font-weight: 600;
+  }
+
+  .company-state-filter {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Mismo alto que el buscador de al lado. */
+  .company-state-filter__select {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--t-line-e1e6eb);
+    border-radius: 7px;
+    background: var(--t-bg-ffffff);
+    color: var(--t-fg-445249);
+    font: inherit;
+    font-size: var(--text-sm);
     font-weight: 600;
   }
 

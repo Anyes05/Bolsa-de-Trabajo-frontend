@@ -45,14 +45,20 @@ describe('modal de oferta laboral', () => {
     expect(wrapper.find('button[type="submit"]').text()).toBe('Publicar oferta')
     expect(wrapper.find('.offer-form__date').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Socio titular')
+    // El rubro arranca sin elegir, con la opción que lo pide.
+    const rubro = wrapper.find('select')
+    expect((rubro.element as HTMLSelectElement).value).toBe('')
+    expect(rubro.find('option').text()).toBe('Seleccioná el rubro')
+    expect(rubro.find('option').attributes('value')).toBe('')
 
     await wrapper.find('input[maxlength="180"]').setValue('  Vendedor  ')
     await wrapper.find('textarea').setValue('  Atención al público  ')
     await wrapper.find('input[placeholder^="Ej."]').setValue('   ')
+    await rubro.setValue('1')
     await wrapper.find('form').trigger('submit')
 
     expect(guardado(wrapper)).toEqual({
-      socioId: undefined, rubroId: 0, titulo: 'Vendedor', cargo: null, descripcion: 'Atención al público',
+      socioId: undefined, rubroId: 1, titulo: 'Vendedor', cargo: null, descripcion: 'Atención al público',
       requisitos: null, zona: null, salario: null, tipoContrato: null, disponibilidadHoraria: 'FULL_TIME',
       vacantes: 1, fechaCierre: null, mostrarNombreEmpresa: true,
     })
@@ -117,23 +123,77 @@ describe('modal de oferta laboral', () => {
     expect(guardado(wrapper)).toMatchObject({ cargo: null, requisitos: null, zona: null, salario: null, tipoContrato: null, fechaCierre: null })
   })
 
-  it('en modo administrador elige el socio titular', async () => {
-    const wrapper = montar({ adminMode: true, socios })
-    expect(wrapper.text()).toContain('Socio titular')
-    const selector = wrapper.find('select')
-    expect(selector.findAll('option').map((option) => option.text())).toEqual(['Seleccionar socio', 'Empresa Uno', 'Empresa Dos'])
+  it('sin rubro no publica: lo pide con un mensaje visible que se va al elegirlo', async () => {
+    const wrapper = montar()
+    const rubro = wrapper.find('select')
     await wrapper.find('form').trigger('submit')
-    expect(guardado(wrapper).socioId).toBe(5)
+    expect(wrapper.emitted('save')).toBeUndefined()
+    expect(wrapper.find('.offer-form__error[role="alert"]').text()).toBe('Seleccioná el rubro de la oferta.')
+    expect(rubro.attributes('aria-invalid')).toBe('true')
 
-    await wrapper.setProps({ offer: oferta() })
+    await rubro.setValue('2')
+    expect(wrapper.find('.offer-form__error').exists()).toBe(false)
+    expect(rubro.attributes('aria-invalid')).toBe('false')
     await wrapper.find('form').trigger('submit')
-    expect(guardado(wrapper).socioId).toBe(6)
+    expect(guardado(wrapper).rubroId).toBe(2)
   })
 
-  it('en modo administrador sin socios deja el titular vacío', async () => {
-    const wrapper = montar({ adminMode: true })
+  it('si el navegador frena el envío por un obligatorio sin elegir, también muestra el mensaje', async () => {
+    const wrapper = montar({ adminMode: true, socios })
+    const [titular, rubro] = wrapper.findAll('select')
+    await titular!.trigger('invalid')
+    await rubro!.trigger('invalid')
+    expect(wrapper.findAll('.offer-form__error').map((error) => error.text())).toEqual([
+      'Seleccioná el socio titular de la oferta.',
+      'Seleccioná el rubro de la oferta.',
+    ])
+  })
+
+  it('en modo administrador el socio titular arranca sin elegir y es obligatorio', async () => {
+    const wrapper = montar({ adminMode: true, socios })
+    expect(wrapper.text()).toContain('Socio titular')
+    const [titular, rubro] = wrapper.findAll('select')
+    expect(titular!.findAll('option').map((option) => option.text())).toEqual(['Seleccioná el socio titular', 'Empresa Uno', 'Empresa Dos'])
+    expect((titular!.element as HTMLSelectElement).value).toBe('')
+
+    // Sin elegirlo no se publica a nombre de ninguna empresa.
+    await rubro!.setValue('1')
     await wrapper.find('form').trigger('submit')
-    expect(guardado(wrapper).socioId).toBeNull()
+    expect(wrapper.emitted('save')).toBeUndefined()
+    expect(wrapper.find('.offer-form__error').text()).toBe('Seleccioná el socio titular de la oferta.')
+    expect(titular!.attributes('aria-invalid')).toBe('true')
+
+    await titular!.setValue('5')
+    expect(wrapper.find('.offer-form__error').exists()).toBe(false)
+    await wrapper.find('form').trigger('submit')
+    expect(guardado(wrapper).socioId).toBe(5)
+  })
+
+  it('al pasar a editar una oferta precarga su titular y limpia los avisos', async () => {
+    const wrapper = montar({ adminMode: true, socios })
+    await wrapper.find('form').trigger('submit')
+    expect(wrapper.findAll('.offer-form__error')).toHaveLength(2)
+
+    await wrapper.setProps({ mode: 'edit', offer: oferta() })
+    expect(wrapper.find('.offer-form__error').exists()).toBe(false)
+    expect((wrapper.find('select').element as HTMLSelectElement).value).toBe('6')
+    await wrapper.find('form').trigger('submit')
+    expect(guardado(wrapper)).toMatchObject({ socioId: 6, rubroId: 2 })
+  })
+
+  it('en modo administrador sin socios no deja publicar sin titular', async () => {
+    const wrapper = montar({ adminMode: true })
+    await wrapper.findAll('select')[1]!.setValue('1')
+    await wrapper.find('form').trigger('submit')
+    expect(wrapper.emitted('save')).toBeUndefined()
+    expect(wrapper.find('.offer-form__error').text()).toBe('Seleccioná el socio titular de la oferta.')
+  })
+
+  it('explica que con «Empresa reservada» los avisos no nombran a la empresa hasta contactar', () => {
+    const ayuda = montar().find('#offer-company-visibility-help').text()
+    expect(ayuda).toContain('los avisos no nombrarán a la empresa')
+    expect(ayuda).toContain('solo cuando su postulación pasa a «Contactada» o «Seleccionada»')
+    expect(ayuda).not.toContain('seguirán mostrando el nombre real')
   })
 
   it('se cierra con escape, el fondo, la cruz y cancelar', async () => {

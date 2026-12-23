@@ -88,6 +88,18 @@ describe('vista de confirmación de permanencia', () => {
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
+  it('un enlace usado o inexistente (404) explica eso, no el genérico de recurso no encontrado', async () => {
+    vi.mocked(permanenciaService.confirmarPorToken).mockRejectedValue(
+      new ApiRequestError(404, '/auth/permanencia/confirmar', null, 'El enlace de confirmación no es válido o ya fue usado'),
+    )
+    const { wrapper } = await montar('/permanencia?token=usado')
+    await flushPromises()
+    const alerta = wrapper.find('.app-alert--error').text()
+    expect(alerta).toContain('El enlace de confirmación no es válido o ya fue usado.')
+    expect(alerta).toContain('iniciá sesión como postulante')
+    expect(alerta).not.toContain('no encontramos el recurso')
+  })
+
   it.each([
     ['sin sesión', null],
     ['con sesión de socio', 'SOCIO'],

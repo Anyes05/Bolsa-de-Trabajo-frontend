@@ -143,7 +143,7 @@ async function setStatus(offer: JobOffer, status: JobOffer['estado']) {
     <template #header-actions>
       <AppButton type="button" @click="openCreate">
         <Plus :size="15" aria-hidden="true" />
-        Publicar Oferta
+        Nueva oferta
       </AppButton>
     </template>
 

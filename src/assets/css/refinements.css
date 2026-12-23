@@ -1605,11 +1605,12 @@ textarea:focus {
   white-space: nowrap;
 }
 
-/* Pantallas medianas (981 a 1180 px): el nombre de la empresa y el rol se ocultan, como en el teléfono;
-   si no, el título quedaba en una columna de 120 px y cortaba palabras («Laborale-s»). El avatar sigue
-   identificando la cuenta. */
+/* Pantallas medianas (981 a 1180 px): el nombre de la cuenta (empresa o postulante) y el rol se ocultan,
+   como en el teléfono; si no, el título quedaba en una columna de 120 px y cortaba palabras
+   («Laborale-s»), o el nombre quedaba en una franja ilegible. El avatar sigue identificando la cuenta. */
 @media (min-width: 981px) and (max-width: 1180px) {
-  .socio-header__identity {
+  .socio-header__identity,
+  .postulante-header__identity {
     display: none;
   }
 }
@@ -1624,4 +1625,224 @@ textarea:focus {
    tarjeta en el teléfono. En escritorio no cambia nada: la columna de acciones tiene ancho fijo. */
 .socio-offer-card__actions:empty {
   display: none;
+}
+
+/* Botones de pie de los formularios del admin (alta de socio, edición, rubros): el tamaño de letra normal
+   de los botones; antes quedaban en 11 px. */
+.new-company-cancel,
+.new-company-submit {
+  font-size: var(--text-sm);
+}
+
+/* Gestión de Socios (CS8): a 1280 px la tabla entra entera, con «Editar» a la vista. Celdas más angostas
+   y los correos largos se cortan donde haga falta en vez de ensanchar la columna del socio. */
+.company-table--socios :is(.company-table__header-cell, .company-table__cell) {
+  padding-inline: 8px;
+}
+
+.company-table--socios .company-table__name-note {
+  overflow-wrap: anywhere;
+}
+
+/* Tablas en espacios angostos (celular, tablet o pantalla chica con el menú lateral): cada fila pasa a
+   ser una tarjeta y cada dato lleva arriba su título (data-label), en vez de obligar a desplazarse de
+   costado. Depende del ancho que le queda a la tabla, no de la pantalla: por eso es una consulta de
+   contenedor. Por debajo de 900 px las tablas no entran enteras (a 1280 px queda 954 px). */
+:is(.cash-table-wrap, .company-table-wrap, .socio-directory__table-wrap) {
+  container-type: inline-size;
+}
+
+@container (max-width: 899px) {
+  :is(.cash-table, .company-table, .socio-directory__table) {
+    display: block;
+    min-width: 0;
+  }
+
+  /* El encabezado queda para los lectores de pantalla; a la vista lo reemplaza el título de cada dato. */
+  :is(.cash-table__head, .company-table__head, .socio-directory__table-head) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  :is(.cash-table__tbody, .company-table__tbody, .socio-directory__table-body) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 12px;
+    padding: 12px;
+    background: var(--t-bg-fafbfd);
+  }
+
+  :is(.cash-table, .company-table, .socio-directory__table) :is(.cash-table__row, .company-table__row, .socio-directory__table-row) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 12px 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--t-line-e1e6eb);
+    border-radius: 12px;
+    background: var(--t-bg-ffffff);
+  }
+
+  :is(.cash-table, .company-table, .socio-directory__table) :is(.cash-table__cell, .company-table__cell, .socio-directory__table-cell) {
+    display: block;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  :is(.cash-table, .company-table, .socio-directory__table) :is(.cash-table__cell, .company-table__cell, .socio-directory__table-cell)[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--t-fg-5a6870);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  /* Datos que ocupan todo el ancho de la tarjeta: el nombre, los textos largos y las acciones. */
+  :is(.cash-table, .company-table, .socio-directory__table) :is(
+    .cash-table__number,
+    .cash-table__company,
+    .cash-table__actions,
+    .cash-table__cell--wide,
+    .company-table__cell--title,
+    .socio-directory__table-cell--title,
+    .socio-directory__table-cell--wide,
+    .socio-directory__table-cell--email
+  ) {
+    grid-column: 1 / -1;
+  }
+
+  :is(.cash-table, .company-table, .socio-directory__table) :is(.cash-table__company, .company-table__cell--title, .socio-directory__table-cell--title) {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--t-line-edf0f3);
+  }
+
+  .cash-table .cash-table__number {
+    margin-bottom: -10px;
+  }
+
+  .cash-table .cash-table__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .cash-table .cash-table__actions-button {
+    flex: 1 1 0;
+    width: auto;
+  }
+
+  /* Rubros: el nombre y su ID siguen uno debajo del otro, como en la tabla. */
+  .company-table .company-table__name {
+    display: grid;
+    gap: 3px;
+  }
+
+  /* «Editar» al pie, alineado con el interruptor de «Activo». */
+  .company-table .company-table__cell:last-child {
+    align-self: end;
+  }
+
+  /* El correo, largo, va al final y a lo ancho; el estado queda junto al teléfono. */
+  .socio-directory__table .socio-directory__table-cell--email {
+    order: 1;
+  }
+}
+
+/* Caja y Gestión de Socios con el menú lateral (981 a 1279 px): el buscador no se achica a unos pocos caracteres; si no
+   entra junto a los filtros, «Descargar Excel» baja a la línea siguiente. Debajo de 981 px la barra
+   ya se apila en columna y esta base sería la altura. */
+@media (min-width: 981px) {
+  .cash-toolbar .cash-search,
+  .company-search-card .company-search {
+    flex: 1 1 240px;
+  }
+
+  .company-search-card {
+    flex-wrap: wrap;
+  }
+}
+
+/* Gestión de Socios con el menú lateral (981 a 1180 px): los tres botones no entran al lado del título
+   y lo tapaban (suben con margen negativo). Ahí van debajo del encabezado, como en tablet y celular. */
+@media (min-width: 981px) and (max-width: 1180px) {
+  .company-actions {
+    justify-content: flex-start;
+    margin: 0 0 24px;
+  }
+}
+
+/* Comunicados: el aviso de envío es un solo texto junto al ícono (antes cada parte era una columna). */
+.communication-draft__text {
+  min-width: 0;
+}
+
+/* Destinatarios: si el botón es angosto, la cantidad pasa a la línea de abajo en vez de apretarse. */
+.communication-audiences__button {
+  height: auto;
+  min-height: 39px;
+  flex-wrap: wrap;
+  row-gap: 2px;
+  padding-block: 6px;
+  text-align: left;
+}
+
+/* Encabezado del socio y del postulante: las herramientas («Nueva oferta», íconos, cuenta, «Cerrar sesión»)
+   toman su ancho natural y el título usa lo que queda, en más renglones si hace falta. Desde 1181 px,
+   donde se ve el nombre de la cuenta, el título no baja de 15rem y cede el nombre, que termina en «…»
+   (el nombre completo queda en el texto emergente). Antes se repartían el espacio en proporción y
+   «Cerrar sesión» quedaba cortado contra el borde a 1024 y 1280 px; y un nombre largo dejaba el título
+   en una columna de letras. Entre 981 y 1180 px el nombre no se muestra (ver «Pantallas medianas»):
+   ahí un mínimo para el título volvería a empujar «Cerrar sesión» fuera de la pantalla. */
+.socio-header__titles,
+.postulante-header__titles {
+  flex-basis: 0;
+}
+
+@media (min-width: 1181px) {
+  .socio-header__titles,
+  .postulante-header__titles {
+    min-width: min(15rem, 45%);
+  }
+}
+
+.socio-header__tools,
+.socio-header__user,
+.postulante-header__user,
+.socio-header__identity,
+.postulante-header__identity {
+  min-width: 0;
+}
+
+.socio-header__identity,
+.postulante-header__identity {
+  max-width: 16rem;
+}
+
+.socio-header__identity-name,
+.postulante-header__identity-name,
+.socio-header__identity-role,
+.postulante-header__identity-role {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Etiquetas de una postulación (rubros del perfil): pasan a otra línea en tarjetas angostas en vez de
+   quedar cortadas por el borde de la tarjeta. */
+.application-tags {
+  flex-wrap: wrap;
 }

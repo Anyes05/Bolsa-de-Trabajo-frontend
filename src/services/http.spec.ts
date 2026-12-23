@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiRequestError, request, requestBlob } from './http'
+import { ApiRequestError, onSessionExpired, request, requestBlob } from './http'
 import { pendingLoads, resetLoading } from './loadingTracker'
 
 describe('HTTP client', () => {
@@ -107,6 +107,74 @@ describe('HTTP client', () => {
       method: 'POST',
       body,
       headers: {},
+    })
+  })
+
+  it('un 200 o un 204 sin cuerpo devuelven undefined en vez de fallar al leer JSON', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(new Response('', { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 })))
+
+    await expect(request<void>('/postulante/notificaciones/marcar-leidas', { method: 'POST' })).resolves.toBeUndefined()
+    await expect(request<void>('/auth/permanencia/confirmar', { method: 'POST' })).resolves.toBeUndefined()
+  })
+
+  describe('cuando el servidor rechaza la sesión guardada', () => {
+    const rechazo = () => new Response(JSON.stringify({ detail: 'No autenticado' }), { status: 401 })
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    })
+    afterEach(() => onSessionExpired(null))
+
+    it('avisa una sola vez: las respuestas siguientes llegan con la sesión ya borrada', async () => {
+      storage.set('ccisj-session', JSON.stringify({ token: 'revocado' }))
+      const aviso = vi.fn(() => { storage.delete('ccisj-session') })
+      onSessionExpired(aviso)
+      vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => rechazo()))
+
+      await expect(request('/postulante/perfiles')).rejects.toMatchObject({ status: 401 })
+      await expect(request('/postulante/notificaciones')).rejects.toMatchObject({ status: 401 })
+
+      expect(aviso).toHaveBeenCalledTimes(1)
+    })
+
+    it('no avisa si la sesión cambió mientras esperaba la respuesta', async () => {
+      storage.set('ccisj-session', JSON.stringify({ token: 'anterior' }))
+      const aviso = vi.fn()
+      onSessionExpired(aviso)
+      vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => {
+        storage.set('ccisj-session', JSON.stringify({ token: 'nuevo' }))
+        return rechazo()
+      }))
+
+      await expect(request('/postulante/perfiles')).rejects.toMatchObject({ status: 401 })
+      expect(aviso).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['sin sesión guardada', null, '/postulante/perfiles', undefined],
+      ['en el ingreso con usuario y clave', 'tok', '/auth/login', undefined],
+      ['en el ingreso con Google', 'tok', '/auth/google', undefined],
+      ['con un token propio del pedido', 'tok', '/postulante/datos-personales', { Authorization: 'Bearer registro' }],
+    ])('no lo toma como sesión vencida %s', async (_, token, path, headers) => {
+      if (token) storage.set('ccisj-session', JSON.stringify({ token }))
+      const aviso = vi.fn()
+      onSessionExpired(aviso)
+      vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => rechazo()))
+
+      await expect(request(path, { headers })).rejects.toMatchObject({ status: 401 })
+      expect(aviso).not.toHaveBeenCalled()
+    })
+
+    it('un 403 no cierra la sesión', async () => {
+      storage.set('ccisj-session', JSON.stringify({ token: 'tok' }))
+      const aviso = vi.fn()
+      onSessionExpired(aviso)
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'Acceso denegado' }), { status: 403 })))
+
+      await expect(request('/admin/socios')).rejects.toMatchObject({ status: 403 })
+      expect(aviso).not.toHaveBeenCalled()
     })
   })
 

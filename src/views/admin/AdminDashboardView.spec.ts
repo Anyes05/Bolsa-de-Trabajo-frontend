@@ -242,7 +242,7 @@ describe('control de caja del administrador', () => {
       const lenta = deferred<Page<CuentaCaja>>()
       vi.mocked(cajaService.listarCuentas).mockReturnValueOnce(lenta.promise)
       await boton(wrapper, 'Inactivo').trigger('click')
-      await boton(wrapper, 'Al dia').trigger('click')
+      await boton(wrapper, 'Al día').trigger('click')
       await flushPromises()
       lenta.resolve(servidorCuentas({ filtro: 'INACTIVO' }))
       await flushPromises()
@@ -567,25 +567,60 @@ describe('control de caja del administrador', () => {
       expect(cajaService.registrarCobro).not.toHaveBeenCalled()
     })
 
-    it('valida el monto recibido', async () => {
+    it('valida el monto recibido y dice qué está mal (CS13)', async () => {
       const wrapper = await montar()
       vi.mocked(cajaService.getHistorial).mockResolvedValueOnce(historial(1))
       await boton(fila(wrapper, 'Alfa SA'), 'Cobro').trigger('click')
       await flushPromises()
       const monto = modalCobro(wrapper).find('.cash-amount input')
+      const aviso = () => modalCobro(wrapper).find('#cash-amount-error')
       expect((monto.element as HTMLInputElement).value).toBe('0')
       expect(modalCobro(wrapper).find('.account-result').exists()).toBe(false)
-      await clickForzado(boton(modalCobro(wrapper), 'Confirmar Cobro'))
-      expect(modalCobro(wrapper).find('[role="alert"]').text()).toBe('Ingrese un monto recibido mayor a cero, con hasta dos decimales.')
+      // Al abrir no hay aviso, y el monto inválido no deshabilita el botón: el clic dice qué corregir.
+      expect(aviso().exists()).toBe(false)
+      expect(monto.attributes('aria-invalid')).toBeUndefined()
+      expect(boton(modalCobro(wrapper), 'Confirmar Cobro').attributes('disabled')).toBeUndefined()
+      await boton(modalCobro(wrapper), 'Confirmar Cobro').trigger('click')
+      expect(aviso().attributes('role')).toBe('alert')
+      expect(aviso().text()).toBe('El monto tiene que ser mayor a cero.')
+      expect(monto.attributes('aria-invalid')).toBe('true')
+      expect(monto.attributes('aria-describedby')).toBe('cash-amount-error')
 
-      // Montos con más de dos decimales o fuera de rango no muestran saldo resultante.
+      // Con el monto válido se va el aviso y aparece el saldo resultante.
       await monto.setValue('10.55')
+      expect(aviso().exists()).toBe(false)
+      expect(monto.attributes('aria-describedby')).toBeUndefined()
       expect(modalCobro(wrapper).find('.account-result').exists()).toBe(true)
+      // Montos con más de dos decimales, fuera de rango o vacíos: aviso concreto y sin saldo resultante.
       await monto.setValue('10.555')
+      expect(aviso().text()).toBe('El monto admite hasta dos decimales.')
       expect(modalCobro(wrapper).find('.account-result').exists()).toBe(false)
       await monto.setValue('10000000000')
+      expect(aviso().text()).toBe('El monto no puede superar $ 9.999.999.999,99.')
       expect(modalCobro(wrapper).find('.account-result').exists()).toBe(false)
+      await monto.setValue('')
+      expect(aviso().text()).toBe('Ingresá el monto recibido.')
+      await boton(modalCobro(wrapper), 'Confirmar Cobro').trigger('click')
       expect(cajaService.registrarCobro).not.toHaveBeenCalled()
+    })
+
+    it('avisa del monto inválido al terminar de escribirlo y lo olvida al abrir otro cobro', async () => {
+      const wrapper = await montar()
+      vi.mocked(cajaService.getHistorial).mockResolvedValue(historial(1))
+      await boton(fila(wrapper, 'Alfa SA'), 'Cobro').trigger('click')
+      await flushPromises()
+      const monto = modalCobro(wrapper).find('.cash-amount input')
+      // Mientras escribe (solo input) no molesta; al confirmar el valor (change) aparece el aviso.
+      ;(monto.element as HTMLInputElement).value = '-5'
+      await monto.trigger('input')
+      expect(modalCobro(wrapper).find('#cash-amount-error').exists()).toBe(false)
+      await monto.trigger('change')
+      expect(modalCobro(wrapper).find('#cash-amount-error').text()).toBe('El monto tiene que ser mayor a cero.')
+
+      await modalCobro(wrapper).find('button[aria-label="Cerrar"]').trigger('click')
+      await boton(fila(wrapper, 'Epsilon'), 'Cobro').trigger('click')
+      await flushPromises()
+      expect(modalCobro(wrapper).find('#cash-amount-error').exists()).toBe(false)
     })
 
     it('muestra el error del registro y permite cerrar el modal', async () => {

@@ -144,6 +144,16 @@ describe('postulaciones de una oferta (vista administrativa)', () => {
     expect(inexistente.text()).not.toContain('Todavía no hay postulaciones')
   })
 
+  it('si el servidor responde 404 a las dos consultas muestra «Oferta no encontrada», sin error', async () => {
+    vi.mocked(offerService.get).mockRejectedValueOnce(new ApiRequestError(404, '/ofertas/3', null, 'Oferta no encontrada'))
+    vi.mocked(adminApplicantService.listOfferApplications).mockRejectedValueOnce(
+      new ApiRequestError(404, '/admin/ofertas/3/postulaciones', null, 'Oferta no encontrada'))
+    const wrapper = await montar()
+    expect(wrapper.find('.shell').attributes('data-subtitle')).toBe('Oferta no encontrada')
+    expect(wrapper.find('.app-alert--error').exists()).toBe(false)
+    expect(wrapper.findAll('.application-card')).toHaveLength(0)
+  })
+
   it('mientras carga lo indica y si falla muestra el error', async () => {
     let fallar!: (motivo: unknown) => void
     vi.mocked(offerService.get).mockResolvedValue(oferta(3))

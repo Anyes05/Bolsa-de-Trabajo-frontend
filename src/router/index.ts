@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { startLoading } from '../services/loadingTracker'
+import { onSessionExpired } from '../services/http'
 import { installStaleChunkRecovery } from './staleChunkRecovery'
 import AccessView from '../views/AccessView.vue'
 import RegistrationView from '../views/RegistrationView.vue'
@@ -241,5 +242,12 @@ router.onError(finishNavigationLoading)
 
 // Pestaña con una versión anterior a un deploy: la vista de destino se carga con la página completa.
 installStaleChunkRecovery(router)
+
+// Sesión vencida o cerrada en otro equipo (cerrar sesión o cambiar la clave): se borra la sesión
+// local y se vuelve al ingreso con un solo aviso, en vez de dejar la pantalla llena de errores.
+onSessionExpired(() => {
+  useAuthStore().clearSession()
+  void router.replace({ name: 'access', query: { sesion: 'vencida' } })
+})
 
 export default router

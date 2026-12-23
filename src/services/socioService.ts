@@ -8,8 +8,8 @@ export const socioService = {
     return request<SocioRecord[]>('/admin/socios')
   },
 
-  /** Listado con búsqueda, filtro de incompletos y paginación resueltos en el servidor. */
-  pageSocios(params: { q?: string; incompletos?: boolean; page?: number; size?: number } = {}) {
+  /** Listado con búsqueda, filtros de estado y de incompletos, y paginación resueltos en el servidor. */
+  pageSocios(params: { q?: string; incompletos?: boolean; estado?: EstadoMorosidad | ''; page?: number; size?: number } = {}) {
     return request<Page<SocioRecord>>(`/admin/socios/pagina${buildQuery({ ...params, incompletos: params.incompletos || undefined })}`)
   },
 

@@ -12,6 +12,7 @@ import type { PersonalProfile } from '../../services/types'
 import { useAuthStore } from '../../stores/auth'
 import { userFacingError } from '../../utils/userMessage'
 import { isValidPassword, PASSWORD_HINT } from '../../utils/password'
+import { cedulaError, telefonoError } from '../../utils/registrationFormat'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -20,7 +21,13 @@ const deleteOpen = ref(false)
 const deleteWord = ref('')
 const deleteBusy = ref(false)
 const deleteError = ref('')
-const canDelete = computed(() => deleteWord.value.trim().toUpperCase() === DELETE_WORD)
+// El servidor exige la palabra exacta: sin pasar a mayúsculas ni recortar espacios.
+const canDelete = computed(() => deleteWord.value === DELETE_WORD)
+// El aviso aparece cuando lo escrito ya no puede terminar en ELIMINAR, no mientras se escribe bien.
+const deleteWordError = computed(() => (DELETE_WORD.startsWith(deleteWord.value)
+  ? ''
+  : `La palabra no coincide: escribí ${DELETE_WORD}, en mayúsculas y sin espacios.`))
+const fieldErrors = reactive({ cedulaIdentidad: '', telefono: '' })
 const profile = ref<PersonalProfile | null>(null)
 const loading = ref(false)
 const saving = ref(false)
@@ -79,6 +86,14 @@ async function save() {
   if (!profile.value.nombreCompleto.trim()) {
     messageTone.value = 'error'
     message.value = 'El nombre y apellido son obligatorios para guardar tu perfil.'
+    return
+  }
+  // Mismas reglas y mensajes que el registro.
+  fieldErrors.cedulaIdentidad = cedulaError(profile.value.cedulaIdentidad ?? '')
+  fieldErrors.telefono = telefonoError(profile.value.telefono ?? '')
+  if (fieldErrors.cedulaIdentidad || fieldErrors.telefono) {
+    messageTone.value = 'error'
+    message.value = 'Revisá los datos marcados en rojo.'
     return
   }
   saving.value = true
@@ -168,10 +183,12 @@ onMounted(load)
           <small class="personal-profile__form-note">No se puede modificar desde aquí</small>
         </label>
         <label class="personal-profile__form-label">Cédula de identidad
-          <input v-model="profile.cedulaIdentidad" class="personal-profile__form-input" inputmode="numeric" placeholder="Sin puntos ni guiones">
+          <input v-model="profile.cedulaIdentidad" class="personal-profile__form-input" inputmode="numeric" placeholder="Sin puntos ni guiones" :aria-invalid="Boolean(fieldErrors.cedulaIdentidad)">
+          <small v-if="fieldErrors.cedulaIdentidad" class="personal-profile__form-error" role="alert">{{ fieldErrors.cedulaIdentidad }}</small>
         </label>
         <label class="personal-profile__form-label">Teléfono
-          <input v-model="profile.telefono" class="personal-profile__form-input" inputmode="tel" placeholder="Ej. 099123456">
+          <input v-model="profile.telefono" class="personal-profile__form-input" inputmode="tel" placeholder="Ej. 099123456" :aria-invalid="Boolean(fieldErrors.telefono)">
+          <small v-if="fieldErrors.telefono" class="personal-profile__form-error" role="alert">{{ fieldErrors.telefono }}</small>
         </label>
         <label class="personal-profile__form-label">Zona de residencia
           <select v-model="profile.zonaResidencia" class="personal-profile__form-select">
@@ -219,7 +236,8 @@ onMounted(load)
           <div class="modal__form-grid delete-account">
             <p class="delete-account__text">Esta acción es definitiva: se borran tus datos, tus perfiles, tus CV y tus postulaciones. Te enviaremos un correo para avisarte.</p>
             <label class="modal__field-label">Escribí {{ DELETE_WORD }} para confirmar
-              <input v-model="deleteWord" class="modal__field-input" autocomplete="off" :disabled="deleteBusy">
+              <input v-model="deleteWord" class="modal__field-input" autocomplete="off" :disabled="deleteBusy" :aria-invalid="Boolean(deleteWordError)">
+              <small v-if="deleteWordError" class="delete-account__error" role="alert">{{ deleteWordError }}</small>
             </label>
             <AppAlert v-if="deleteError" tone="error">{{ deleteError }}</AppAlert>
           </div>
@@ -234,3 +252,15 @@ onMounted(load)
     </div>
   </PostulanteShell>
 </template>
+
+<style scoped>
+@layer blocks {
+  .personal-profile__form-error,
+  .delete-account__error {
+    margin: 0;
+    color: var(--t-fgv-danger);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+}
+</style>

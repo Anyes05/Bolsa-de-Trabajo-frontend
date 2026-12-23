@@ -5,7 +5,8 @@ import type { EstadoMorosidad } from './types'
 export type DirectorioSocio = {
   id: number
   razonSocial: string
-  rubro: string
+  /** null cuando el rubro es el provisional de la importación («Sin clasificar»). */
+  rubro: string | null
   telefono: string | null
   email: string | null
   estadoMorosidad: EstadoMorosidad

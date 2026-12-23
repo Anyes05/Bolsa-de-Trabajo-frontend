@@ -184,7 +184,7 @@ function closeOpenedModal() {
           />
           <div class="socio-header__user">
             <div class="socio-header__identity">
-              <strong class="socio-header__identity-name">{{ shownCompany.name }}</strong>
+              <strong class="socio-header__identity-name" :title="shownCompany.name">{{ shownCompany.name }}</strong>
               <span class="socio-header__identity-role">{{ shownCompany.roleLabel }}</span>
             </div>
             <ProfileAvatar class="socio-header__avatar" :src="auth.photoUrl" :initials="shownCompany.initials" />

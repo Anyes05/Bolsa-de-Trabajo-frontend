@@ -19,9 +19,10 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: []; save: [offer: JobOfferPayload] }>()
 
+// El titular y el rubro arrancan sin elegir ('' coincide con la opción «Seleccioná…»).
 const form = reactive({
-  socioId: null as number | null,
-  rubroId: 0,
+  socioId: '' as number | '',
+  rubroId: '' as number | '',
   titulo: '',
   cargo: '',
   descripcion: '',
@@ -36,10 +37,14 @@ const form = reactive({
   mostrarNombreEmpresa: true,
 })
 
+/** Obligatorios que quedaron sin elegir al intentar guardar. */
+const missing = reactive({ socio: false, rubro: false })
+
 watch(() => props.offer, (offer) => {
+  Object.assign(missing, { socio: false, rubro: false })
   Object.assign(form, {
-    socioId: offer?.socioId ?? props.socios?.[0]?.id ?? null,
-    rubroId: offer?.rubroId ?? 0,
+    socioId: offer?.socioId ?? '',
+    rubroId: offer?.rubroId ?? '',
     titulo: offer?.titulo ?? '',
     cargo: offer?.cargo ?? '',
     descripcion: offer?.descripcion ?? '',
@@ -67,9 +72,12 @@ onMounted(() => window.addEventListener('keydown', onKeydown))
 onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
 function submit() {
+  missing.socio = Boolean(props.adminMode) && form.socioId === ''
+  missing.rubro = form.rubroId === ''
+  if (missing.socio || missing.rubro) return
   emit('save', {
-    socioId: props.adminMode ? form.socioId : undefined,
-    rubroId: form.rubroId,
+    socioId: props.adminMode ? Number(form.socioId) : undefined,
+    rubroId: Number(form.rubroId),
     titulo: form.titulo.trim(),
     cargo: form.cargo.trim() || null,
     descripcion: form.descripcion.trim(),
@@ -95,14 +103,21 @@ function submit() {
       </header>
       <form class="offer-form" @submit.prevent="submit">
         <label v-if="adminMode" class="offer-form__wide offer-form__label">Socio titular *
-          <select v-model="form.socioId" class="offer-form__select" required>
-            <option :value="null" disabled>Seleccionar socio</option>
+          <select v-model="form.socioId" class="offer-form__select" required :aria-invalid="missing.socio" @invalid="missing.socio = true" @change="missing.socio = false">
+            <option value="" disabled>Seleccioná el socio titular</option>
             <option v-for="socio in socios" :key="socio.id" :value="socio.id">{{ socio.razonSocial }}</option>
           </select>
+          <span v-if="missing.socio" class="offer-form__error" role="alert">Seleccioná el socio titular de la oferta.</span>
         </label>
         <label class="offer-form__wide offer-form__label">Título del puesto *<input v-model="form.titulo" class="offer-form__input" maxlength="180" required></label>
         <label class="offer-form__label">Cargo<input v-model="form.cargo" class="offer-form__input" maxlength="120"></label>
-        <label class="offer-form__label">Rubro *<select v-model.number="form.rubroId" class="offer-form__select" required><option :value="0" disabled>Seleccionar...</option><option v-for="sector in sectors" :key="sector.id" :value="sector.id">{{ sector.nombreRubro }}</option></select></label>
+        <label class="offer-form__label">Rubro *
+          <select v-model="form.rubroId" class="offer-form__select" required :aria-invalid="missing.rubro" @invalid="missing.rubro = true" @change="missing.rubro = false">
+            <option value="" disabled>Seleccioná el rubro</option>
+            <option v-for="sector in sectors" :key="sector.id" :value="sector.id">{{ sector.nombreRubro }}</option>
+          </select>
+          <span v-if="missing.rubro" class="offer-form__error" role="alert">Seleccioná el rubro de la oferta.</span>
+        </label>
         <label class="offer-form__label">Zona<input v-model="form.zona" class="offer-form__input" maxlength="120"></label>
         <label class="offer-form__label">Modalidad<select v-model="form.disponibilidadHoraria" class="offer-form__select"><option value="FULL_TIME">Tiempo completo</option><option value="PART_TIME">Part-time</option><option value="INDEFINIDO">Cualquier horario</option></select></label>
         <label class="offer-form__label">Tipo de contrato<select v-model="form.tipoContrato" class="offer-form__select"><option value="">No especificado</option><option value="EFECTIVO">Efectivo</option><option value="TEMPORARIA">Temporaria</option><option value="ZAFRA">Zafra</option><option value="PASANTIA">Pasantía</option></select></label>
@@ -114,7 +129,7 @@ function submit() {
             <input v-model="form.mostrarNombreEmpresa" class="offer-form__input offer-form__radio-input" type="checkbox" aria-describedby="offer-company-visibility-help">
             <span>Mostrar el nombre de la empresa a los postulantes</span>
           </label>
-          <p id="offer-company-visibility-help" class="offer-form__visibility-help">Si desmarcás esta opción, aparecerá «Empresa reservada» en las ofertas y en Mis postulaciones. Las notificaciones y los correos al postulante seguirán mostrando el nombre real de la empresa.</p>
+          <p id="offer-company-visibility-help" class="offer-form__visibility-help">Si desmarcás esta opción, los postulantes verán «Empresa reservada» en las ofertas y en Mis postulaciones, y los avisos no nombrarán a la empresa. El nombre y el correo de la empresa se le informan al postulante solo cuando su postulación pasa a «Contactada» o «Seleccionada».</p>
         </fieldset>
         <fieldset class="offer-form__wide offer-form__closing">
           <legend class="offer-form__closing-legend">Vigencia de la oferta *</legend>
@@ -145,3 +160,9 @@ function submit() {
     </section>
   </div>
 </template>
+
+<style scoped>
+@layer blocks {
+  .offer-form__error { margin: 0; color: var(--t-fgv-danger); font-size: var(--text-sm); font-weight: 600; }
+}
+</style>

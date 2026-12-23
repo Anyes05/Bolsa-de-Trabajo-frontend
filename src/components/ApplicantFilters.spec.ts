@@ -37,12 +37,20 @@ describe('filtros de postulantes', () => {
 
     expect(wrapper.find('[role="search"]').attributes('aria-label')).toBe('Buscar y filtrar postulantes')
     expect(rubro!.findAll('option').map((opcion) => opcion.text())).toEqual(['Todos los rubros', 'Comercio', 'Logística'])
-    expect(disponibilidad!.findAll('option').map((opcion) => opcion.text())).toEqual(['Todas las disponibilidades', 'FULL_TIME', 'PART_TIME'])
+    // Los códigos del servidor se muestran en español, como en las tarjetas de la bolsa; el valor sigue siendo el código.
+    expect(disponibilidad!.findAll('option').map((opcion) => opcion.text())).toEqual(['Todas las disponibilidades', 'Full-time', 'Part-time'])
+    expect(disponibilidad!.findAll('option').map((opcion) => opcion.attributes('value'))).toEqual(['', 'FULL_TIME', 'PART_TIME'])
     expect(libreta!.findAll('option').map((opcion) => opcion.text())).toEqual(['Todos', 'Tiene libreta', 'No tiene libreta'])
     expect((wrapper.find('input').element as HTMLInputElement).value).toBe('ana')
     expect((rubro!.element as HTMLSelectElement).value).toBe('Logística')
     expect((disponibilidad!.element as HTMLSelectElement).value).toBe('PART_TIME')
     expect((libreta!.element as HTMLSelectElement).value).toBe('no')
+  })
+
+  it('traduce cada disponibilidad conocida y deja tal cual un código que no conoce', () => {
+    const wrapper = montar({ availabilityOptions: ['INDEFINIDO', 'NOCTURNO'] })
+    const disponibilidad = wrapper.findAll('select')[1]!
+    expect(disponibilidad.findAll('option').map((opcion) => opcion.text())).toEqual(['Todas las disponibilidades', 'Cualquier horario', 'NOCTURNO'])
   })
 
   it('deshabilita los selectores mientras carga y el botón de limpiar sin filtros', () => {

@@ -136,7 +136,7 @@ function ficticios(fila: ImportacionFila) {
       </div>
       <div class="cash-table-wrap">
         <table class="cash-table">
-          <thead>
+          <thead class="cash-table__head">
             <tr>
               <th class="cash-table__header-cell">Fila</th>
               <th class="cash-table__header-cell">Estado</th>
@@ -149,22 +149,22 @@ function ficticios(fila: ImportacionFila) {
           </thead>
           <tbody class="cash-table__tbody">
             <tr v-for="fila in preview.filas" :key="fila.filaExcel" class="cash-table__row">
-              <td class="cash-table__cell">{{ fila.filaExcel }}</td>
-              <td class="cash-table__cell">
+              <td class="cash-table__cell" data-label="Fila">{{ fila.filaExcel }}</td>
+              <td class="cash-table__cell" data-label="Estado">
                 <span class="cash-status" :class="`cash-status--${estadoTone(fila.estado)}`">
-                  <i class="cash-status__dot" />{{ estadoLabel(fila.estado) }}
+                  {{ estadoLabel(fila.estado) }}
                 </span>
               </td>
-              <td class="cash-table__cell">{{ fila.razonSocial || '—' }}</td>
-              <td class="cash-table__cell">{{ fila.bps || '—' }}</td>
-              <td class="cash-table__cell">{{ fila.rut || '—' }}</td>
-              <td class="cash-table__cell">
+              <td class="cash-table__cell cash-table__cell--wide" data-label="Razón social">{{ fila.razonSocial || '—' }}</td>
+              <td class="cash-table__cell" data-label="BPS">{{ fila.bps || '—' }}</td>
+              <td class="cash-table__cell" data-label="RUT">{{ fila.rut || '—' }}</td>
+              <td class="cash-table__cell cash-table__cell--wide" data-label="Campos provisionales">
                 <span v-if="ficticios(fila).length" class="import-tags">
                   <b v-for="label in ficticios(fila)" :key="label" class="import-tags__tag">{{ label }}</b>
                 </span>
                 <span v-else>—</span>
               </td>
-              <td class="cash-table__cell">{{ fila.motivo || '—' }}</td>
+              <td class="cash-table__cell cash-table__cell--wide" data-label="Motivo">{{ fila.motivo || '—' }}</td>
             </tr>
           </tbody>
         </table>

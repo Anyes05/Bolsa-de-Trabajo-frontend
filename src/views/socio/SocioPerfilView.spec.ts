@@ -176,13 +176,13 @@ describe('perfil del socio', () => {
   })
 
   it('guarda los datos de la firma normalizando los opcionales', async () => {
-    const actualizado = perfil({ razonSocial: 'Ferretería Nueva', telefono: '099' })
+    const actualizado = perfil({ razonSocial: 'Ferretería Nueva', telefono: '099 123 456' })
     const respuesta = diferido<SocioRecord>()
     vi.mocked(socioPerfilService.update).mockReturnValueOnce(respuesta.promise)
     const wrapper = await montar()
 
     await campo(wrapper, 'Razón social').setValue('  Ferretería Nueva ')
-    await campo(wrapper, 'Teléfono').setValue(' 099 ')
+    await campo(wrapper, 'Teléfono').setValue(' 099 123 456 ')
     await campo(wrapper, 'Email de contacto').setValue('   ')
     await campo(wrapper, 'Rubro').setValue('2')
     await campo(wrapper, 'Fecha de aniversario').setValue('')
@@ -193,7 +193,7 @@ describe('perfil del socio', () => {
     await formulario.trigger('submit')
     expect(formulario.find('button[type="submit"]').text()).toBe('Guardando...')
     expect(socioPerfilService.update).toHaveBeenCalledWith({
-      razonSocial: 'Ferretería Nueva', telefono: '099', emailContacto: null, calle: 'Rivera', numero: null,
+      razonSocial: 'Ferretería Nueva', telefono: '099 123 456', emailContacto: null, calle: 'Rivera', numero: null,
       localidad: 'San José de Mayo', rubroId: 2, fechaAniversario: null,
     })
 
@@ -218,6 +218,65 @@ describe('perfil del socio', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Teléfono inválido')
     expect(wrapper.text()).not.toContain('Selecciona un rubro.')
+  })
+
+  it('CS17: conserva el rubro desactivado del socio, marcado, y deja guardar sin cambiarlo', async () => {
+    vi.mocked(socioPerfilService.get).mockResolvedValueOnce(perfil({ rubroId: 9, nombreRubro: 'Imprenta' }))
+    vi.mocked(socioPerfilService.update).mockResolvedValueOnce(perfil({ rubroId: 9, nombreRubro: 'Imprenta' }))
+    const wrapper = await montar()
+
+    const rubro = campo(wrapper, 'Rubro')
+    expect((rubro.element as HTMLSelectElement).value).toBe('9')
+    expect(rubro.findAll('option').map((opcion) => opcion.text()))
+      .toEqual(['Seleccionar rubro', 'Comercio', 'Servicios', 'Imprenta (inactivo)'])
+    await wrapper.findAll('form')[0]!.trigger('submit')
+    await flushPromises()
+    expect(socioPerfilService.update).toHaveBeenCalledWith(expect.objectContaining({ rubroId: 9 }))
+    expect(wrapper.text()).toContain('Los cambios se guardaron correctamente.')
+  })
+
+  it('valida el teléfono con la misma regla y mensaje que el registro', async () => {
+    vi.mocked(socioPerfilService.get).mockResolvedValueOnce(perfil({ telefono: null }))
+    vi.mocked(socioPerfilService.update).mockRejectedValueOnce(new Error('Servicio caído'))
+    const wrapper = await montar()
+    const formulario = wrapper.findAll('form')[0]!
+    const telefono = campo(wrapper, 'Teléfono')
+    const aviso = () => formulario.find('.socio-profile__card-error')
+
+    await formulario.trigger('submit')
+    expect(aviso().text()).toBe('Ingresá un teléfono.')
+    expect(socioPerfilService.update).not.toHaveBeenCalled()
+
+    // Un error anterior del servidor no queda a la vista mientras se corrige el teléfono.
+    await telefono.setValue('099 123 456')
+    await formulario.trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Servicio caído')
+    for (const invalido of ['12', '0991234', '099 123 abc', '0991234567890123']) {
+      await telefono.setValue(invalido)
+      await formulario.trigger('submit')
+      expect(aviso().text()).toBe('El teléfono debe tener entre 8 y 15 números, por ejemplo 099123456.')
+      expect(aviso().attributes('role')).toBe('alert')
+      expect(telefono.attributes('aria-invalid')).toBe('true')
+    }
+    expect(socioPerfilService.update).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).not.toContain('Servicio caído')
+
+    // Sin rubro se informan los dos problemas a la vez.
+    await campo(wrapper, 'Rubro').setValue('')
+    await formulario.trigger('submit')
+    expect(wrapper.text()).toContain('Selecciona un rubro.')
+    expect(aviso().exists()).toBe(true)
+
+    vi.mocked(socioPerfilService.update).mockResolvedValueOnce(perfil({ telefono: '+598 99 123 456' }))
+    await campo(wrapper, 'Rubro').setValue('1')
+    await telefono.setValue('+598 99 123 456')
+    await formulario.trigger('submit')
+    await flushPromises()
+    expect(socioPerfilService.update).toHaveBeenLastCalledWith(expect.objectContaining({ telefono: '+598 99 123 456' }))
+    expect(aviso().exists()).toBe(false)
+    expect(telefono.attributes('aria-invalid')).toBe('false')
+    expect(wrapper.text()).toContain('Los cambios se guardaron correctamente.')
   })
 
   it('silencia y reactiva los correos, informando errores', async () => {
@@ -265,7 +324,12 @@ describe('perfil del socio', () => {
 
     await claves[0]!.setValue('ClaveVieja1!')
     await claves[1]!.setValue(CLAVE_VALIDA)
+    expect(formulario.text()).not.toContain('Las contraseñas no coinciden.')
+    await claves[2]!.setValue(`${CLAVE_VALIDA}x`)
+    expect(formulario.text()).toContain('Las contraseñas no coinciden.')
+    expect(boton.attributes('disabled')).toBeDefined()
     await claves[2]!.setValue(CLAVE_VALIDA)
+    expect(formulario.text()).not.toContain('Las contraseñas no coinciden.')
     expect(boton.attributes('disabled')).toBeUndefined()
     await formulario.trigger('submit')
     expect(boton.text()).toBe('Actualizando...')
@@ -304,11 +368,18 @@ describe('perfil del socio', () => {
     expect(wrapper.find('.socio-profile__photo-error').text()).toBe('La imagen debe pesar hasta 5 MB.')
 
     const foto = archivo('image/webp')
+    expect(wrapper.find('.socio-profile__photo-message').exists()).toBe(false)
     await elegirArchivo(entradas[1]!, foto)
     expect(authService.uploadProfilePhoto).toHaveBeenCalledWith(foto)
     expect(wrapper.find('.socio-profile__photo-error').exists()).toBe(false)
+    expect(wrapper.find('.socio-profile__photo-message').text()).toBe('Tu foto de perfil se actualizó correctamente.')
+    expect(wrapper.find('.socio-profile__photo-message').attributes('role')).toBe('status')
     expect(wrapper.find('.socio-profile__avatar img').attributes('src')).toBe('https://fotos.test/1.png')
     expect(wrapper.find('.socio-profile__photo-button').text()).toBe('Cambiar foto')
+
+    // Un nuevo intento borra la confirmación anterior.
+    await elegirArchivo(entradas[0]!, archivo('application/pdf'))
+    expect(wrapper.find('.socio-profile__photo-message').exists()).toBe(false)
   })
 
   it('informa errores al subir y permite quitar la foto', async () => {
@@ -319,11 +390,13 @@ describe('perfil del socio', () => {
 
     await elegirArchivo(entrada, archivo('image/jpeg'))
     expect(wrapper.find('.socio-profile__photo-error').text()).toBe('Imagen rechazada')
+    expect(wrapper.find('.socio-profile__photo-message').exists()).toBe(false)
 
     vi.mocked(authService.removeProfilePhoto).mockRejectedValueOnce(new Error('No se pudo quitar'))
     await wrapper.find('.socio-profile__photo-clear').trigger('click')
     await flushPromises()
     expect(wrapper.find('.socio-profile__photo-error').text()).toBe('No se pudo quitar')
+    expect(wrapper.find('.socio-profile__photo-message').exists()).toBe(false)
     expect(useAuthStore().photoUrl).toBe('https://fotos.test/actual.png')
 
     vi.mocked(authService.removeProfilePhoto).mockResolvedValueOnce(undefined as never)
@@ -332,6 +405,7 @@ describe('perfil del socio', () => {
     expect(useAuthStore().photoUrl).toBeNull()
     expect(wrapper.find('.socio-profile__photo-clear').exists()).toBe(false)
     expect(wrapper.find('.socio-profile__photo-error').exists()).toBe(false)
+    expect(wrapper.find('.socio-profile__photo-message').text()).toBe('Tu foto de perfil se eliminó correctamente.')
   })
 
   it('muestra el estado de subida de la foto', async () => {

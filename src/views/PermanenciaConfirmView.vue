@@ -4,9 +4,13 @@ import { useRoute, useRouter } from 'vue-router'
 import AppAlert from '../components/AppAlert.vue'
 import AppButton from '../components/AppButton.vue'
 import BrandLogo from '../components/BrandLogo.vue'
+import { ApiRequestError } from '../services/http'
 import { permanenciaService } from '../services/permanenciaService'
 import { useAuthStore } from '../stores/auth'
 import { userFacingError } from '../utils/userMessage'
+
+// Un enlace usado o inexistente da 404: se explica eso en vez del genérico «no encontramos el recurso».
+const ENLACE_NO_VALIDO = 'El enlace de confirmación no es válido o ya fue usado. Si ya confirmaste, no tenés que hacer nada más; si no, iniciá sesión como postulante para confirmar tu permanencia.'
 
 const route = useRoute()
 const router = useRouter()
@@ -29,7 +33,9 @@ onMounted(async () => {
     await permanenciaService.confirmarPorToken(token)
     done.value = true
   } catch (cause) {
-    error.value = userFacingError(cause, 'confirmar tu permanencia')
+    error.value = cause instanceof ApiRequestError && cause.status === 404
+      ? ENLACE_NO_VALIDO
+      : userFacingError(cause, 'confirmar tu permanencia')
   } finally {
     busy.value = false
   }

@@ -156,7 +156,7 @@ function logout() {
             @read="notifications.markOneRead(Number($event))"
           />
           <div class="postulante-header__identity">
-            <strong class="postulante-header__identity-name">{{ auth.fullName || auth.email || 'Postulante' }}</strong>
+            <strong class="postulante-header__identity-name" :title="auth.fullName || auth.email || 'Postulante'">{{ auth.fullName || auth.email || 'Postulante' }}</strong>
             <span class="postulante-header__identity-role">{{ auth.role || 'POSTULANTE' }}</span>
           </div>
           <ProfileAvatar class="postulante-header__avatar" :src="auth.photoUrl" :initials="initials(auth.fullName || auth.email || 'Postulante')" />

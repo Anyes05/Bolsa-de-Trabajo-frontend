@@ -134,6 +134,8 @@ describe('layout del socio', () => {
     const wrapper = await montar({ activeNav: 'directorio' })
 
     expect(wrapper.find('.socio-header__identity strong').text()).toBe('Ferretería Central')
+    // Una razón social larga se corta con «…» en el encabezado: el nombre completo queda en el texto emergente.
+    expect(wrapper.find('.socio-header__identity strong').attributes('title')).toBe('Ferretería Central')
     expect(wrapper.find('.socio-header__identity span').text()).toBe('SOCIO DIRECTIVO')
     expect(wrapper.find('.socio-header__avatar').text()).toBe('FC')
     expect(wrapper.find('.socio-nav__count').text()).toBe('2')

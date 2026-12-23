@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Search, X } from 'lucide-vue-next'
+import { availabilityLabel, type Availability } from '../data/mockSocioBolsa'
 
 defineProps<{
   sectorOptions: string[]
@@ -12,6 +13,11 @@ const search = defineModel<string>('search', { required: true })
 const selectedSector = defineModel<string>('selectedSector', { required: true })
 const selectedAvailability = defineModel<string>('selectedAvailability', { required: true })
 const selectedLicense = defineModel<string>('selectedLicense', { required: true })
+
+/** El servidor manda el código (FULL_TIME…); se muestra con el mismo rótulo que las tarjetas de la bolsa. */
+function availabilityText(code: string) {
+  return availabilityLabel[code as Availability] ?? code
+}
 </script>
 
 <template>
@@ -29,7 +35,7 @@ const selectedLicense = defineModel<string>('selectedLicense', { required: true 
     <label class="admin-applicant-filter">Disponibilidad
       <select v-model="selectedAvailability" class="admin-applicant-filter__select" :disabled="loading">
         <option value="">Todas las disponibilidades</option>
-        <option v-for="availability in availabilityOptions" :key="availability" :value="availability">{{ availability }}</option>
+        <option v-for="availability in availabilityOptions" :key="availability" :value="availability">{{ availabilityText(availability) }}</option>
       </select>
     </label>
     <label class="admin-applicant-filter">Libreta

@@ -8,6 +8,7 @@ import PostulanteShell from '../../components/postulante/PostulanteShell.vue'
 import { useRefreshOnReturn } from '../../composables/useRefreshOnReturn'
 import { useServerList } from '../../composables/useServerList'
 import { applicantOfferService } from '../../services/applicantOfferService'
+import { ApiRequestError } from '../../services/http'
 import { emptyPage, type Page } from '../../services/pagination'
 import { postulanteService } from '../../services/postulanteService'
 import type { ApplicantApplication, CvResponse, JobOffer, ProfessionalProfile, RubroOption } from '../../services/types'
@@ -29,6 +30,10 @@ const loading = ref(false)
 const submitting = ref(false)
 const message = ref<string | null>(null)
 const messageTone = ref<'error' | 'success' | 'info' | 'warning'>('info')
+/** Error al postularse: se muestra dentro del modal, junto a los botones. */
+const applyError = ref<string | null>(null)
+/** La oferta ya no admite la postulación (se pausó, se cerró o ya te postulaste): no tiene sentido reintentar. */
+const applyBlocked = ref(false)
 
 const eligibleProfiles = computed(() => profiles.value.filter((profile) =>
   profile.visible && cvs.value.some((cv) => cv.perfilLaboralId === profile.id),
@@ -78,6 +83,8 @@ function openApplyModal(offer: JobOffer) {
   }
   selectedOffer.value = offer
   selectedProfileId.value = eligibleProfiles.value[0].id
+  applyError.value = null
+  applyBlocked.value = false
   showModal.value = true
 }
 
@@ -88,6 +95,7 @@ function closeApplyModal() {
 async function confirmApply() {
   if (!selectedOffer.value || !selectedProfileCv.value) return
   submitting.value = true
+  applyError.value = null
   try {
     await applicantOfferService.apply(selectedOffer.value.id, selectedProfileId.value)
     applications.value = await applicantOfferService.listApplications()
@@ -95,8 +103,13 @@ async function confirmApply() {
     message.value = 'Tu postulación se envió correctamente. Podés seguir su estado en «Mis postulaciones».'
     showModal.value = false
   } catch (error) {
-    messageTone.value = 'error'
-    message.value = userFacingError(error, 'enviar la postulación')
+    applyError.value = userFacingError(error, 'enviar la postulación')
+    // La oferta cambió mientras el modal estaba abierto (pausada, cerrada o ya postulada): se actualiza la lista.
+    if (error instanceof ApiRequestError && (error.status === 409 || error.status === 404)) {
+      applyBlocked.value = true
+      void listado.load()
+      void refreshApplications()
+    }
   } finally {
     submitting.value = false
   }
@@ -241,11 +254,12 @@ useRefreshOnReturn(refreshApplications)
               <small class="modal-profile__note">{{ profile.rubros.join(' · ') || 'Sin rubros indicados' }} · {{ cvs.find((cv) => cv.perfilLaboralId === profile.id)?.nombreArchivo || 'CV del perfil' }}</small>
             </div>
           </label>
+          <AppAlert v-if="applyError" tone="error">{{ applyError }}</AppAlert>
         </div>
 
         <footer class="modal__actions">
           <AppButton class="modal__actions-app-button" variant="secondary" @click="closeApplyModal">Cancelar</AppButton>
-          <AppButton class="modal__actions-app-button" :loading="submitting" :disabled="!selectedProfileCv" @click="confirmApply">Confirmar Postulación</AppButton>
+          <AppButton class="modal__actions-app-button" :loading="submitting" :disabled="!selectedProfileCv || applyBlocked" @click="confirmApply">Confirmar Postulación</AppButton>
         </footer>
       </section>
     </div>

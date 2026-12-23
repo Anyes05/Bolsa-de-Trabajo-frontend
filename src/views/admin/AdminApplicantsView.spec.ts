@@ -256,7 +256,8 @@ describe('postulantes registrados (administración)', () => {
 
     const [rubro, disponibilidad, libreta] = wrapper.findAll('select')
     expect(rubro!.findAll('option').map((opcion) => opcion.text())).toEqual(['Todos los rubros', 'Logística', 'Ventas'])
-    expect(disponibilidad!.findAll('option').map((opcion) => opcion.text())).toEqual(['Todas las disponibilidades', 'FULL_TIME', 'PART_TIME'])
+    // El filtro muestra la disponibilidad en español; al servidor le sigue llegando el código.
+    expect(disponibilidad!.findAll('option').map((opcion) => opcion.text())).toEqual(['Todas las disponibilidades', 'Full-time', 'Part-time'])
 
     await wrapper.find('input[aria-label^="Buscar"]').setValue('bruno')
     await waitForSearch()

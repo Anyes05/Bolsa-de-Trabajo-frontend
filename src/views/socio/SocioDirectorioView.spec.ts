@@ -71,7 +71,8 @@ describe('directorio de socios para directivos', () => {
 
     pendiente.resolve(pageOf([
       socio(1),
-      socio(2, { estadoMorosidad: 'MOROSO', rubro: '', telefono: null, email: null, fechaAlta: null }),
+      // El servidor manda null en lo provisional de la importación (rubro «Sin clasificar» incluido).
+      socio(2, { estadoMorosidad: 'MOROSO', rubro: null, telefono: null, email: null, fechaAlta: null }),
       socio(3, { estadoMorosidad: 'INACTIVO', fechaAlta: 'fecha-rota' }),
       socio(4, { estadoMorosidad: 'DESCONOCIDO' as EstadoMorosidad }),
     ]))

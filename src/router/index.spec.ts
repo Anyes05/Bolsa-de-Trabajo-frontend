@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.setConfig({ testTimeout: 60_000 })
 import { createPinia, setActivePinia } from 'pinia'
 import router from './index'
+import { request } from '../services/http'
 import { useAuthStore } from '../stores/auth'
 import type { AuthResponse, Role } from '../services/types'
 
@@ -92,6 +93,21 @@ describe('router y guards de navegación', () => {
     expect((await ir('/socio/directorio')).name).toBe('socio-bolsa-empleo')
     iniciarSesion('SOCIO', { esDirectivo: true })
     expect((await ir('/socio/directorio')).name).toBe('socio-directorio')
+  })
+
+  it('si el servidor rechaza la sesión, la borra y vuelve al ingreso con un solo aviso', async () => {
+    iniciarSesion('POSTULANTE')
+    const silencio = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ detail: 'No autenticado' }), { status: 401 }),
+    ))
+
+    await expect(request('/postulante/perfiles')).rejects.toMatchObject({ status: 401 })
+    silencio.mockRestore()
+
+    expect(useAuthStore().isAuthenticated).toBe(false)
+    await vi.waitFor(() => expect(router.currentRoute.value.query.sesion).toBe('vencida'))
+    expect(router.currentRoute.value.name).toBe('access')
   })
 
   it('con sesión, la vista de sesión y las rutas de invitado llevan al inicio del rol', async () => {

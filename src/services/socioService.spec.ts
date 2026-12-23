@@ -45,6 +45,14 @@ describe('servicio de socios (administración)', () => {
     expect(ultimaLlamada().opciones.headers).toMatchObject({ Authorization: 'Bearer tok' })
   })
 
+  it('pide la página de socios con los filtros de estado e incompletos en la query (CS8)', async () => {
+    await socioService.pageSocios({ q: 'alfa', incompletos: true, estado: 'MOROSO', page: 1 })
+    expect(ultimaLlamada().url).toBe('/api/admin/socios/pagina?q=alfa&incompletos=true&estado=MOROSO&page=1')
+    // «Todos los estados» (vacío) y «sin filtro de incompletos» no viajan al servidor.
+    await socioService.pageSocios({ estado: '', incompletos: false })
+    expect(ultimaLlamada().url).toBe('/api/admin/socios/pagina')
+  })
+
   it('crea y actualiza socios enviando el payload como JSON', async () => {
     const alta = { bps: '123456789', razonSocial: 'Alfa' } as SocioCreatePayload
     await socioService.createSocio(alta)

@@ -28,6 +28,16 @@ function readErrorDetail(payload: unknown) {
   return 'No fue posible completar la solicitud. Intentá nuevamente en unos momentos.'
 }
 
+let sessionExpiredHandler: (() => void) | null = null
+
+/** La app registra qué hacer cuando el servidor rechaza la sesión guardada (vencida o cerrada en otro equipo). */
+export function onSessionExpired(handler: (() => void) | null) {
+  sessionExpiredHandler = handler
+}
+
+// En el ingreso un 401 son credenciales incorrectas, no una sesión vencida.
+const LOGIN_PATHS = ['/auth/login', '/auth/google']
+
 function readSessionToken(): string | null {
   try {
     const raw = sessionStorage.getItem('ccisj-session')
@@ -43,6 +53,7 @@ function readSessionToken(): string | null {
 async function send(path: string, options: RequestInit): Promise<Response> {
   // Token de sesion vigente al momento del request (puede ser sobreescrito por options.headers).
   const token = readSessionToken()
+  const customAuthorization = Boolean(options.headers && 'Authorization' in options.headers)
   const isFormData = options.body instanceof FormData
   const headers: HeadersInit = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
@@ -61,6 +72,12 @@ async function send(path: string, options: RequestInit): Promise<Response> {
     if (response.status === 401 || response.status === 403) {
       console.error('[http-request-auth-error]', { path, status: response.status, hasSessionToken: Boolean(token) })
     }
+    // Solo la primera respuesta con la sesión todavía guardada avisa: las demás llegan con la sesión ya borrada.
+    if (response.status === 401 && token && !customAuthorization
+      && !LOGIN_PATHS.some((loginPath) => path.startsWith(loginPath))
+      && readSessionToken() === token) {
+      sessionExpiredHandler?.()
+    }
     throw new ApiRequestError(response.status, path, payload, detail)
   }
   return response
@@ -70,12 +87,9 @@ async function send(path: string, options: RequestInit): Promise<Response> {
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return trackLoading(async () => {
     const response = await send(path, options)
-
-    if (response.status === 204) {
-      return undefined as T
-    }
-
-    return await (response.json() as Promise<T>)
+    // Un endpoint sin respuesta devuelve 204 o 200 con el cuerpo vacío: no hay JSON que leer.
+    const body = await response.text()
+    return (body ? JSON.parse(body) : undefined) as T
   })
 }
 

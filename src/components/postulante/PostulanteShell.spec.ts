@@ -107,6 +107,8 @@ describe('layout del postulante', () => {
     const wrapper = await montar('notificaciones')
 
     expect(wrapper.find('.postulante-header__identity-name').text()).toBe('Ana Pérez')
+    // Un nombre largo se corta con «…» en el encabezado: el nombre completo queda en el texto emergente.
+    expect(wrapper.find('.postulante-header__identity-name').attributes('title')).toBe('Ana Pérez')
     expect(wrapper.find('.postulante-header__identity-role').text()).toBe('POSTULANTE')
     expect(wrapper.find('.postulante-header__avatar').text()).toBe('AP')
     expect(wrapper.find('.postulante-nav__item--active').text()).toContain('Notificaciones')

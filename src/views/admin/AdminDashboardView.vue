@@ -59,7 +59,7 @@ const chargeError = ref('')
 
 const filters: Array<{ key: CajaFilter; label: string }> = [
   { key: 'TODOS', label: 'Todos' },
-  { key: 'AL_DIA', label: 'Al dia' },
+  { key: 'AL_DIA', label: 'Al día' },
   { key: 'DEUDA', label: 'Con deuda' },
   { key: 'INACTIVO', label: 'Inactivo' },
 ]
@@ -92,8 +92,24 @@ const cuentas = useServerList<Page<CuentaCaja>>({
 const companies = computed(() => cuentas.data.value.content)
 const busy = computed(() => resumenBusy.value || cuentas.loading.value)
 
+// El monto no deshabilita «Confirmar Cobro»: si está mal, el clic muestra qué corregir (CS13).
 const canCharge = computed(() => !!selectedCompany.value && !!chargeHistory.value
-  && canChargeCompany(chargeHistory.value) && !chargeLoading.value && validAmount(receivedAmount.value))
+  && canChargeCompany(chargeHistory.value) && !chargeLoading.value)
+
+// El aviso aparece cuando el admin terminó de escribir el monto o intentó confirmar, no al abrir el cobro.
+const amountTouched = ref(false)
+
+/** CS13: dice qué está mal en el monto recibido; vacío si es válido. */
+const amountError = computed(() => {
+  const value = String(receivedAmount.value).trim()
+  if (!value) return 'Ingresá el monto recibido.'
+  const amount = Number(value)
+  if (!(amount > 0)) return 'El monto tiene que ser mayor a cero.'
+  if (amount >= 10000000000) return 'El monto no puede superar $ 9.999.999.999,99.'
+  if (!validAmount(value)) return 'El monto admite hasta dos decimales.'
+  return ''
+})
+const showAmountError = computed(() => amountTouched.value && !!amountError.value)
 
 // Exportación: el servidor filtra por estados (elegibles) y por estados + búsqueda (candidatos).
 const exportEligible = ref<CuentaCaja[]>([])
@@ -262,6 +278,7 @@ async function openCharge(company: CuentaCaja) {
   selectedCompany.value = company
   paymentMethod.value = 'EFECTIVO'
   receivedAmount.value = '0'
+  amountTouched.value = false
   chargeHistory.value = null
   externalReference.value = ''
   paymentNotes.value = ''
@@ -310,8 +327,8 @@ async function confirmCharge() {
     chargeError.value = 'No hay una cuenta disponible para cobrar o el socio inactivo ya no tiene deuda pendiente. Actualizá el estado de cuenta.'
     return
   }
-  if (!validAmount(receivedAmount.value)) {
-    chargeError.value = 'Ingrese un monto recibido mayor a cero, con hasta dos decimales.'
+  if (amountError.value) {
+    amountTouched.value = true
     return
   }
   chargeBusy.value = true
@@ -551,7 +568,7 @@ function paymentLabel(method: MetodoPago | null) {
     <section v-else class="cash-table-card" :aria-busy="busy">
       <div class="cash-table-wrap">
         <table class="cash-table">
-          <thead>
+          <thead class="cash-table__head">
             <tr>
               <th class="cash-table__header-cell">N°</th>
               <th class="cash-table__header-cell">Razón social</th>
@@ -566,12 +583,12 @@ function paymentLabel(method: MetodoPago | null) {
             <tr v-for="company in companies" :key="company.socioId" class="cash-table__row">
               <td class="cash-table__number cash-table__cell">#S{{ String(company.socioId).padStart(3, '0') }}</td>
               <td class="cash-table__company cash-table__cell">{{ company.razonSocial }}</td>
-              <td class="cash-table__cell">{{ rutCedula(company) }}</td>
-              <td class="cash-table__cell">{{ company.nombreRubro || '-' }}</td>
-              <td class="cash-table__cell" :class="{ 'cash-table__cell--credit': company.saldo < 0 }">{{ company.saldo < 0 ? '+' : '' }}{{ balanceLabel(company.saldo) }}</td>
-              <td class="cash-table__cell">
+              <td class="cash-table__cell" data-label="RUT / Cédula">{{ rutCedula(company) }}</td>
+              <td class="cash-table__cell" data-label="Rubro">{{ company.nombreRubro || '-' }}</td>
+              <td class="cash-table__cell" data-label="Saldo" :class="{ 'cash-table__cell--credit': company.saldo < 0 }">{{ company.saldo < 0 ? '+' : '' }}{{ balanceLabel(company.saldo) }}</td>
+              <td class="cash-table__cell" data-label="Estado">
                 <span class="cash-status" :class="`cash-status--${estadoMorosidadTone(company.estadoMorosidad)}`">
-                  <i class="cash-status__dot" />{{ estadoMorosidadLabel[company.estadoMorosidad] }}
+                  {{ estadoMorosidadLabel[company.estadoMorosidad] }}
                 </span>
               </td>
               <td class="cash-table__actions cash-table__cell">
@@ -618,7 +635,7 @@ function paymentLabel(method: MetodoPago | null) {
             <div class="excel-states">
               <label v-for="(label, state) in estadoMorosidadLabel" :key="state" class="excel-options__label">
                 <input v-model="exportStates" class="excel-options__input" type="checkbox" :value="state">
-                <span class="cash-status" :class="`cash-status--${estadoMorosidadTone(state)}`"><i class="cash-status__dot" />{{ label }}</span>
+                <span class="cash-status" :class="`cash-status--${estadoMorosidadTone(state)}`">{{ label }}</span>
               </label>
             </div>
           </fieldset>
@@ -638,7 +655,7 @@ function paymentLabel(method: MetodoPago | null) {
               <label v-for="company in exportCandidates" :key="company.socioId" class="excel-company excel-options__label excel-options__excel-company">
                 <input v-model="exportSelectedIds" class="excel-options__input" type="checkbox" :value="company.socioId">
                 <span class="excel-company__name"><strong class="excel-company__name-value">{{ company.razonSocial }}</strong><small class="excel-company__name-note excel-company__note">{{ rutCedula(company) }}</small></span>
-                <span class="cash-status" :class="`cash-status--${estadoMorosidadTone(company.estadoMorosidad)}`"><i class="cash-status__dot" />{{ estadoMorosidadLabel[company.estadoMorosidad] }}</span>
+                <span class="cash-status" :class="`cash-status--${estadoMorosidadTone(company.estadoMorosidad)}`">{{ estadoMorosidadLabel[company.estadoMorosidad] }}</span>
               </label>
               <p v-if="exportLoading" class="loading-indicator excel-empty" role="status">Buscando socios...</p>
               <p v-else-if="!exportCandidates.length" class="excel-empty">No hay socios que coincidan con los estados y la búsqueda.</p>
@@ -692,8 +709,9 @@ function paymentLabel(method: MetodoPago | null) {
               </button>
             </div>
           </fieldset>
-          <label class="cash-amount">Monto recibido<input v-model="receivedAmount" class="cash-amount__input" type="number" min="0.01" max="9999999999.99" step="0.01" :disabled="chargeLoading || chargeBusy"></label>
-          <p v-if="validAmount(receivedAmount)" class="account-result" role="status">Saldo después del pago: <strong>{{ balanceLabel(balanceAfterPayment) }}</strong></p>
+          <label class="cash-amount">Monto recibido<input v-model="receivedAmount" class="cash-amount__input" type="number" min="0.01" max="9999999999.99" step="0.01" :disabled="chargeLoading || chargeBusy" :aria-invalid="showAmountError || undefined" :aria-describedby="showAmountError ? 'cash-amount-error' : undefined" @change="amountTouched = true"></label>
+          <p v-if="showAmountError" id="cash-amount-error" class="cash-amount-error" role="alert">{{ amountError }}</p>
+          <p v-else-if="validAmount(receivedAmount)" class="account-result" role="status">Saldo después del pago: <strong>{{ balanceLabel(balanceAfterPayment) }}</strong></p>
           <label class="cash-payment-detail">Referencia de cobranza<input v-model="externalReference" class="cash-payment-detail__input" maxlength="80" placeholder="Opcional"></label>
           <label class="cash-payment-detail">Observaciones<textarea v-model="paymentNotes" class="cash-payment-detail__textarea" maxlength="2000" placeholder="Opcional" /></label>
           <dl class="cash-receipt-detail"><div class="cash-receipt-detail__box"><dt class="cash-receipt-detail__term">Socio N°</dt><dd class="cash-receipt-detail__value">#S{{ String(selectedCompany.socioId).padStart(3, '0') }}</dd></div><div class="cash-receipt-detail__box"><dt class="cash-receipt-detail__term">RUT / Cédula</dt><dd class="cash-receipt-detail__value">{{ rutCedula(selectedCompany) }}</dd></div></dl>
@@ -1016,6 +1034,8 @@ function paymentLabel(method: MetodoPago | null) {
   .account-summary__term { color: var(--t-fg-68737c); }
   .account-summary__value { margin: 0; font-weight: 700; text-align: right; }
   .account-result { color: var(--t-fg-34473b); background: var(--t-bg-eef8f2); padding: 10px; font-size: 12px; line-height: 1.5; }
+  .cash-amount-error { margin: 0; color: var(--t-fg-a52c32); font-size: 0.95rem; }
+  .cash-amount__input[aria-invalid="true"] { border-color: var(--t-line-a52c32); }
   .account-credit { color: var(--t-fg-08775f) !important; }
   .cash-table__cell--credit { color: var(--t-fg-005c36) !important; font-weight: 800; }
   .account-debt { color: var(--t-fg-a52c32) !important; }

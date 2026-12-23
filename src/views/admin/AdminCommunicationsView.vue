@@ -108,7 +108,8 @@ async function send() {
       parts.push(`${created.sociosSinEmail} socios sin email de contacto`)
     }
     if (created.correosDestino?.length) {
-      parts.push(`Destinos: ${created.correosDestino.join(', ')}`)
+      // Con el padrón real pueden ser cientos: la lista completa queda en el detalle del comunicado.
+      parts.push('los destinos se ven al abrir el comunicado')
     }
     success.value = `Comunicado publicado. ${parts.join(' · ')}.`
     if (created.correosEnviados === 0) {
@@ -152,7 +153,7 @@ function formatNoticeDate(value: string | null | undefined) {
           <h2 class="communication-editor__heading">Redactar Comunicado</h2>
           <p class="communication-draft">
             <CheckCircle2 :size="14" />
-            Se envía a la vez por la campana interna y por Gmail al <strong>email de contacto</strong> del socio (si no hay, usa el email de cuenta).
+            <span class="communication-draft__text">Se envía a la vez por la campana interna y por Gmail al <strong>email de contacto</strong> del socio (si no hay, usa el email de cuenta).</span>
           </p>
           <label class="communication-editor__label">Título del Comunicado
             <input v-model="title" class="communication-editor__input" maxlength="180" placeholder="Asunto del aviso institucional">

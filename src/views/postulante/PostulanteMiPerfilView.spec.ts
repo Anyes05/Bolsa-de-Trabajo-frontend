@@ -131,6 +131,46 @@ describe('mi perfil del postulante', () => {
       expect(alerta(wrapper).classes()).toContain('app-alert--success')
     })
 
+    it('valida la cédula y el teléfono con las mismas reglas y mensajes que el registro', async () => {
+      const wrapper = await montar()
+      const inputs = formDatos(wrapper).findAll('input:not([type="file"])')
+      await inputs[2].setValue('abc')
+      await inputs[3].setValue('12')
+      await formDatos(wrapper).trigger('submit')
+
+      expect(postulanteService.updatePersonalProfile).not.toHaveBeenCalled()
+      expect(alerta(wrapper).text()).toBe('Revisá los datos marcados en rojo.')
+      expect(alerta(wrapper).classes()).toContain('app-alert--error')
+      const errores = formDatos(wrapper).findAll('.personal-profile__form-error').map((error) => error.text())
+      expect(errores).toEqual([
+        'La cédula debe tener entre 6 y 8 números. Podés escribirla con o sin puntos y guion.',
+        'El teléfono debe tener entre 8 y 15 números, por ejemplo 099123456.',
+      ])
+      expect(inputs[2].attributes('aria-invalid')).toBe('true')
+      expect(inputs[3].attributes('aria-invalid')).toBe('true')
+
+      // Corregidos (la cédula con puntos y guion, como en el registro), se guarda y los avisos desaparecen.
+      vi.mocked(postulanteService.updatePersonalProfile).mockResolvedValue(perfil({ cedulaIdentidad: '1.100.002-2' }))
+      await inputs[2].setValue('1.100.002-2')
+      await inputs[3].setValue('099 123 456')
+      await formDatos(wrapper).trigger('submit')
+      await flushPromises()
+      expect(postulanteService.updatePersonalProfile).toHaveBeenCalledWith(
+        expect.objectContaining({ cedulaIdentidad: '1.100.002-2', telefono: '099 123 456' }), 'tok')
+      expect(formDatos(wrapper).find('.personal-profile__form-error').exists()).toBe(false)
+      expect(inputs[2].attributes('aria-invalid')).toBe('false')
+      expect(alerta(wrapper).text()).toContain('Tus datos personales se guardaron correctamente.')
+    })
+
+    it('sin cédula ni teléfono pide completarlos', async () => {
+      vi.mocked(postulanteService.personalProfile).mockResolvedValue(perfil({ cedulaIdentidad: null, telefono: null }))
+      const wrapper = await montar()
+      await formDatos(wrapper).trigger('submit')
+      expect(postulanteService.updatePersonalProfile).not.toHaveBeenCalled()
+      expect(formDatos(wrapper).findAll('.personal-profile__form-error').map((error) => error.text()))
+        .toEqual(['Ingresá tu cédula.', 'Ingresá un teléfono.'])
+    })
+
     it('si falla al guardar muestra el motivo; sin token guarda igual', async () => {
       sinSesion()
       vi.mocked(postulanteService.updatePersonalProfile).mockRejectedValue(new Error('Cédula inválida'))
@@ -284,14 +324,26 @@ describe('mi perfil del postulante', () => {
       expect(confirmar(wrapper).attributes('disabled')).toBeDefined()
     })
 
-    it('solo habilita la eliminación al escribir ELIMINAR (sin importar mayúsculas ni espacios)', async () => {
+    it('solo habilita la eliminación con ELIMINAR escrito exactamente, como exige el servidor', async () => {
       const wrapper = await abrir()
-      await modal(wrapper).find('input').setValue('borrar')
+      const aviso = (w: VueWrapper) => modal(w).find('.delete-account__error')
+      const NO_COINCIDE = 'La palabra no coincide: escribí ELIMINAR, en mayúsculas y sin espacios.'
+      // Mientras se escribe bien no hay aviso, pero tampoco se puede confirmar.
+      await modal(wrapper).find('input').setValue('ELIM')
+      expect(aviso(wrapper).exists()).toBe(false)
       expect(confirmar(wrapper).attributes('disabled')).toBeDefined()
-      await modal(wrapper).find('form').trigger('submit')
+
+      for (const palabra of ['borrar', 'eliminar', '  ELIMINAR', 'ELIMINAR ']) {
+        await modal(wrapper).find('input').setValue(palabra)
+        expect(aviso(wrapper).text()).toBe(NO_COINCIDE)
+        expect(modal(wrapper).find('input').attributes('aria-invalid')).toBe('true')
+        expect(confirmar(wrapper).attributes('disabled')).toBeDefined()
+        await modal(wrapper).find('form').trigger('submit')
+      }
       expect(postulanteService.deleteAccount).not.toHaveBeenCalled()
 
-      await modal(wrapper).find('input').setValue('  eliminar ')
+      await modal(wrapper).find('input').setValue('ELIMINAR')
+      expect(aviso(wrapper).exists()).toBe(false)
       expect(confirmar(wrapper).attributes('disabled')).toBeUndefined()
     })
 

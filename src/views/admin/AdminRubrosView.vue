@@ -111,7 +111,7 @@ async function toggleActivo(rubro: RubroAdmin) {
     <section v-else class="company-table-card">
       <div class="company-table-wrap">
         <table class="company-table">
-          <thead>
+          <thead class="company-table__head">
             <tr>
               <th class="company-table__header-cell">Rubro</th>
               <th class="company-table__header-cell">Estado</th>
@@ -121,16 +121,16 @@ async function toggleActivo(rubro: RubroAdmin) {
           </thead>
           <tbody class="company-table__tbody">
             <tr v-for="rubro in filtered" :key="rubro.id" class="company-table__row">
-              <td class="company-table__name company-table__cell">
+              <td class="company-table__name company-table__cell company-table__cell--title">
                 <strong class="company-table__name-value">{{ rubro.nombreRubro }}</strong>
                 <small class="company-table__name-note">ID {{ rubro.id }}</small>
               </td>
-              <td class="company-table__cell">
+              <td class="company-table__cell" data-label="Estado">
                 <span class="cash-status" :class="rubro.activo ? 'cash-status--green' : 'cash-status--red'">
-                  <i class="cash-status__dot" />{{ rubro.activo ? 'Activo' : 'Inactivo' }}
+                  {{ rubro.activo ? 'Activo' : 'Inactivo' }}
                 </span>
               </td>
-              <td class="company-table__cell">
+              <td class="company-table__cell" data-label="Activo">
                 <button
                   class="company-toggle"
                   :class="{ 'company-toggle--on': rubro.activo }"

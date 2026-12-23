@@ -222,10 +222,13 @@ describe('comunicados del administrador', () => {
     publicacion.resolve(creado)
     await flushPromises()
 
-    expect(wrapper.text()).toContain(
+    const aviso = wrapper.find('.app-alert--success').text()
+    expect(aviso).toContain(
       'Comunicado publicado. Campana interna: 9 socios · Gmail: 7 enviados · pop-up bloqueante activado'
-      + ' · 1 correos fallaron · 1 socios sin email de contacto · Destinos: a@test.uy, b@test.uy.',
+      + ' · 1 correos fallaron · 1 socios sin email de contacto · los destinos se ven al abrir el comunicado.',
     )
+    // Con el padrón real serían cientos de correos: el aviso no los lista.
+    expect(aviso).not.toContain('a@test.uy')
     expect(wrapper.text()).toContain('121 socios activos')
     expect((wrapper.find('.communication-editor textarea').element as HTMLTextAreaElement).value).toBe('')
     expect((wrapper.find('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(false)
